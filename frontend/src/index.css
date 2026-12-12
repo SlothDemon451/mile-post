@@ -1,0 +1,80 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Overpass', ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #1c2733;
+  --color-muted: #5b6773;
+  --color-rule: #d9dee3;
+  --color-wash: #f3f5f7;
+  --color-sign: #0b6e4f;
+  --color-sign-dark: #085a40;
+  --color-stop: #b3261e;
+  --color-shield: #1f4e9c;
+  --color-shield-red: #c8102e;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-shield);
+  outline-offset: 2px;
+}
+
+.maplibregl-popup-content {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+
+input[type='range'].time-slider {
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range'].time-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-rule);
+}
+input[type='range'].time-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-rule);
+}
+input[type='range'].time-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+input[type='range'].time-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
