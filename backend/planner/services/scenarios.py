@@ -1,5 +1,11 @@
 """Past storms that can be replayed with the archived forecast from the day."""
 
+import json
+from pathlib import Path
+
+# Written by `manage.py record_scenarios`.
+RECORDINGS = Path(__file__).resolve().parents[1] / "recordings"
+
 
 def _place(label: str, lat: float, lon: float) -> dict:
     return {"label": label, "lat": lat, "lon": lon}
@@ -34,7 +40,7 @@ SCENARIOS = (
     _scenario(
         "wyoming-wind",
         "Wyoming wind on I-80",
-        "Salt Lake City to Denver on May 6, 2024, with forecast winds over 50 mph near Arlington.",
+        "Salt Lake City to Denver on May 6, 2024, with 48 mph winds and 70 mph gusts on I-80.",
         _place("Salt Lake City, UT", 40.7608, -111.8910),
         _place("Denver, CO", 39.7392, -104.9903),
         "2024-05-06T08:00",
@@ -62,3 +68,18 @@ SCENARIOS = (
         10,
     ),
 )
+
+
+def by_id(scenario_id: str) -> dict | None:
+    return next((s for s in SCENARIOS if s["id"] == scenario_id), None)
+
+
+def recording_path(scenario_id: str) -> Path:
+    return RECORDINGS / f"{scenario_id}.ndjson"
+
+
+def recorded_messages(scenario_id: str) -> list[dict] | None:
+    path = recording_path(scenario_id)
+    if not path.exists():
+        return None
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]

@@ -51,7 +51,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [],
     "UNAUTHENTICATED_USER": None,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_THROTTLE_RATES": {"plans": "30/hour", "places": "120/min"},
+    "DEFAULT_THROTTLE_RATES": {"plans": "30/hour", "places": "120/min", "replays": "120/hour"},
     # Trusted proxies in front of the app; 0 means throttle on the socket address.
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
 }

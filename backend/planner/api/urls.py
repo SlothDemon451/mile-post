@@ -6,5 +6,6 @@ urlpatterns = [
     path("health", views.health),
     path("plans", views.PlanView.as_view()),
     path("places", views.PlacesView.as_view()),
-    path("scenarios", views.scenarios),
+    path("scenarios", views.scenario_list),
+    path("scenarios/<slug:scenario_id>/plan", views.ScenarioPlanView.as_view()),
 ]

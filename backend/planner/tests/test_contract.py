@@ -2,7 +2,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from planner.api.views import _ndjson
+from planner.api.streaming import ndjson_lines
 from planner.providers.fakes import FakeTomTom, FakeWeather
 from planner.providers.tomtom import Place
 from planner.services.plan import PlanInput, run_plan
@@ -17,7 +17,7 @@ DESTINATION = Place("Lincoln, NE", 40.81, -96.70)
 
 
 def weather(point, hour):
-    lat, lon = point
+    _, lon = point
     if lon > -97.3:
         return (None, None, None, None)
     if lon > -98.3:
@@ -39,7 +39,7 @@ def sample_messages():
 
 
 def test_sample_plan_matches_the_shared_contract():
-    text = b"".join(_ndjson(sample_messages(), gzip=False)).decode()
+    text = b"".join(ndjson_lines(sample_messages())).decode()
     if os.environ.get("UPDATE_CONTRACT"):
         CONTRACT.parent.mkdir(exist_ok=True)
         CONTRACT.write_text(text, encoding="utf-8", newline="\n")

@@ -8,6 +8,7 @@ from django.utils import timezone
 from planner.api import views
 from planner.api.serializers import PlanRequestSerializer
 from planner.providers.fakes import FakeTomTom, FakeWeather
+from planner.services import scenarios
 
 from .helpers import CHICAGO, DENVER, calm, raw_route, straight
 
@@ -140,3 +141,25 @@ def test_scenarios_are_valid_replay_requests(client):
         serializer = PlanRequestSerializer(data=scenario["request"])
         assert serializer.is_valid(), serializer.errors
         assert serializer.plan_input().mode == "replay"
+
+
+def test_recorded_scenario_is_served_without_api_calls(client, fakes, tmp_path, monkeypatch):
+    monkeypatch.setattr(scenarios, "RECORDINGS", tmp_path)
+    (tmp_path / "wyoming-wind.ndjson").write_bytes(b'{"type":"done"}\n')
+    response = client.get("/api/scenarios/wyoming-wind/plan")
+    assert response.status_code == 200
+    assert response["Content-Type"] == "application/x-ndjson"
+    assert b"".join(response.streaming_content) == b'{"type":"done"}\n'
+    assert fakes.calls == []
+
+
+def test_scenario_without_a_recording_is_planned_live(client, fakes, tmp_path, monkeypatch):
+    monkeypatch.setattr(scenarios, "RECORDINGS", tmp_path)
+    response = client.get("/api/scenarios/hurricane-milton/plan")
+    lines = b"".join(response.streaming_content).decode().strip().split("\n")
+    assert json.loads(lines[0])["mode"] == "replay"
+    assert json.loads(lines[-1])["type"] == "done"
+
+
+def test_unknown_scenario(client):
+    assert client.get("/api/scenarios/nowhere/plan").status_code == 404

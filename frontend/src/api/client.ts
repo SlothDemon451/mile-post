@@ -32,6 +32,19 @@ export async function streamPlan(
     signal,
   })
   if (res.status === 400) throw new FieldErrors(flatten((await res.json()).errors))
+  await readPlan(res, onMessage)
+}
+
+export async function streamScenario(
+  id: string,
+  onMessage: (message: PlanMessage) => void,
+  signal: AbortSignal,
+) {
+  const res = await fetch(`${API}/api/scenarios/${encodeURIComponent(id)}/plan`, { signal })
+  await readPlan(res, onMessage)
+}
+
+async function readPlan(res: Response, onMessage: (message: PlanMessage) => void) {
   if (res.status === 429) throw new Error('Too many plans from this network. Wait a few minutes and try again.')
   if (!res.ok) throw new Error(`The planner returned an error (${res.status}). Try again.`)
   await readNdjson(res, (raw) => onMessage(planMessageSchema.parse(raw)))

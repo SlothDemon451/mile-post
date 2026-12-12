@@ -5,8 +5,7 @@ import { useStore } from '../state/store'
 
 export function StormPicker() {
   const [scenarios, setScenarios] = useState<Scenario[]>([])
-  const plan = useStore((s) => s.plan)
-  const setForm = useStore((s) => s.setForm)
+  const replayStorm = useStore((s) => s.replayStorm)
 
   useEffect(() => {
     getScenarios().then(setScenarios, () => setScenarios([]))
@@ -23,17 +22,7 @@ export function StormPicker() {
           <li key={s.id}>
             <button
               type="button"
-              onClick={() => {
-                const r = s.request
-                setForm({
-                  origin: r.origin,
-                  destination: r.destination,
-                  departureLocal: r.departure_local,
-                  loadLb: r.load_lb,
-                  spacingMi: r.spacing_mi,
-                })
-                void plan(r, s.title)
-              }}
+              onClick={() => void replayStorm(s)}
               className="block w-full rounded-lg border border-rule p-3 text-left hover:border-muted"
             >
               <span className="block font-semibold">{s.title}</span>
