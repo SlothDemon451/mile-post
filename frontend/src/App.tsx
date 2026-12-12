@@ -1,3 +1,7 @@
+import { CheckpointList } from './components/CheckpointList'
+import { Notices } from './components/Notices'
+import { Recommendation } from './components/Recommendation'
+import { RouteCards } from './components/RouteCards'
 import { TripForm } from './components/TripForm'
 
 export default function App() {
@@ -13,6 +17,10 @@ export default function App() {
             </div>
           </header>
           <TripForm />
+          <Notices />
+          <Recommendation />
+          <RouteCards />
+          <CheckpointList />
         </div>
       </aside>
       <main className="relative h-[52vh] shrink-0 md:h-full md:flex-1" />
