@@ -17,7 +17,11 @@ cd backend
 python -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt     # Windows: .venv\Scripts\pip
 .venv/bin/python manage.py runserver
+```
 
+In a second terminal:
+
+```bash
 cd frontend
 npm install
 npm run dev                   # http://localhost:5173, proxies /api to port 8000
@@ -43,7 +47,7 @@ CI runs the same commands on every push.
 
 Each message is gzipped and flushed on its own. Django's gzip middleware would hold small messages back until the end.
 
-Forecast points are snapped to a 0.05° lattice and shared between routes and between the checkpoints and the heatmap, so one Open-Meteo request covers the whole plan. Results are cached for 30 minutes, and archived forecasts for a week.
+Forecast points are snapped to a 0.05° lattice and shared between routes and between the checkpoints and the heatmap, so a plan needs only two Open-Meteo requests, sent at the same time: one for the checkpoints and one for the rest of the heatmap grid. Results are cached for 30 minutes, and archived forecasts for a week.
 
 Other endpoints: `GET /api/places?q=` (US place search), `GET /api/scenarios` (storm presets), `GET /api/scenarios/<id>/plan` (a preset's plan stream) and `GET /api/health`.
 
@@ -67,7 +71,9 @@ Where the brief left room for interpretation:
 - **Wind is sustained wind** at 10 m. Gusts are shown next to it but do not change the level, because the table does not mention them.
 - **Rain includes showers.** Open-Meteo reports convective showers separately from rain, and thunderstorm rain would otherwise be missed.
 - **Which forecast hour.** Wind is interpolated between the two hourly values around the arrival time. Rain and snow are hourly totals, so the checkpoint uses the total for the hour the truck is driving through.
+- **Precision.** Values are rated at the forecast's own precision, 0.1 mph and 0.001 in/hr, which is also what the app shows. Wind is shown rounded down to whole mph, so a number on screen never reads as a different band from its colour.
 - **No forecast is never Low.** A checkpoint without data is marked Unknown and shown in grey. Routes with unknown miles rank after routes with a complete forecast.
+- **Departure time** is the wall-clock time at the origin, whatever the browser's time zone. The form starts at the next full hour there, and a time skipped or repeated by a daylight-saving change is rejected with a message.
 - **Load weight** in the risk rules is the cargo entered. TomTom needs the gross weight, so routing uses the cargo plus a typical 35,000 lb tractor-trailer.
 
 ## Recommendation
@@ -81,7 +87,7 @@ Routes are compared on these keys in order. The first key that differs decides, 
 5. Lowest average risk (levels 0 to 4, weighted by miles)
 6. Shortest travel time
 
-No Travel comes first because a route that crosses a No Travel stretch should never win on Severe miles. There are no tie margins: rounding only removes floating-point noise. If every route has a No Travel stretch, the app shows a red "Do not depart" sign with where and when the first one starts, instead of a recommendation.
+No Travel comes first because a route that crosses a No Travel stretch should never win on Severe miles. There are no tie margins: rounding only removes floating-point noise. If every route has a No Travel stretch, the app shows a red "Do not depart" sign instead. It names the route with the fewest No Travel miles and the mile and time its No Travel starts.
 
 ## The weather map
 
@@ -91,7 +97,7 @@ The layer switch shows the overall risk or the raw wind, rain or snow, with colo
 
 ## Storm replay
 
-Each preset is an ordinary plan request in `replay` mode. The weather comes from Open-Meteo's archive of past forecasts at the original date and time. Routing uses the same weekday and time in a coming week, because TomTom cannot route in the past.
+Each preset is an ordinary plan request in `replay` mode. The weather comes from Open-Meteo's archive of past forecasts at the original date and time. Routing uses the same weekday and time in a coming week, because TomTom cannot route in the past. Any trip in the form works the same way: a departure more than two days back plans as a replay.
 
 The archive never changes, so the presets are planned once and saved in `backend/planner/recordings/`. Opening a preset streams the saved plan without calling TomTom or Open-Meteo, so the demos load at once and don't use the weather budget. `python manage.py record_scenarios` plans them again. A preset without a recording is planned live.
 
@@ -115,7 +121,7 @@ Most of the time on a new plan is TomTom computing truck routes with alternative
 
 ## Limits
 
-- **Weather budget.** Open-Meteo's free tier allows 600 calls a minute, and each location counts as a call. A plan uses at most 450, so one server can take about one new trip a minute. Repeated trips come from the cache, and the storm presets from their recordings. When the budget runs out, the routes and the assessment still arrive and the map asks you to retry in a given number of seconds.
+- **Weather budget.** Open-Meteo's free tier allows 600 calls a minute, and each location counts as a call. A plan uses at most 450, so one server can take about one new trip a minute. Repeated trips come from the cache, and the storm presets from their recordings. When the budget runs out, the routes still arrive and the panel says how many seconds to wait before planning again. If only the heatmap is over budget, the assessment still arrives without the weather map.
 - **US only**, departures up to 7 days ahead. Replays need a date from 2022 on and at least 3 days in the past.
 - Hazardous material restrictions and live road closures are not modelled. The weather is a forecast, not an observation.
 
