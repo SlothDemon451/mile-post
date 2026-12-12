@@ -261,7 +261,7 @@ def _metrics_dict(m: RouteMetrics, checkpoints: list[dict]) -> dict:
         "unknown_miles": round(m.unknown_miles, 2),
         "average_risk": _round(m.average_risk, 3),
         "worst_level": None if m.worst_level is None else int(m.worst_level),
-        "first_no_travel_mi": _round(m.first_no_travel_mi, 1),
+        "first_no_travel_mi": first_no_travel["mile"] if first_no_travel else None,
         "first_no_travel_eta_utc": first_no_travel["eta_utc"] if first_no_travel else None,
     }
 

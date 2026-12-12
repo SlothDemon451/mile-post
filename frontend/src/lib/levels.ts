@@ -10,20 +10,15 @@ export const LEVELS = [
 
 export const UNKNOWN = { name: 'Unknown', color: '#adb5bd' } as const
 
+export const NO_TRAVEL = 4
+
 export function levelInfo(level: Level) {
   return level === null ? UNKNOWN : LEVELS[level]
 }
 
-const FACTOR_NAMES: Record<string, string> = {
-  wind: 'wind',
-  rain: 'rain',
-  snow: 'snow',
-  load: 'load',
-}
-
 /** "Wind with a heavy load", "Rain and snow". */
 export function describeFactors(factors: string[]) {
-  const weather = factors.filter((f) => f !== 'load').map((f) => FACTOR_NAMES[f] ?? f)
+  const weather = factors.filter((f) => f !== 'load')
   if (weather.length === 0) return ''
   const joined = weather.length > 1 ? `${weather.slice(0, -1).join(', ')} and ${weather.at(-1)}` : weather[0]
   const text = factors.includes('load') ? `${joined} with a heavy load` : joined

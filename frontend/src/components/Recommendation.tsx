@@ -1,5 +1,6 @@
 import { useStore } from '../state/store'
-import { formatMiles } from '../lib/format'
+import { formatClock, formatMiles } from '../lib/format'
+import { NO_TRAVEL } from '../lib/levels'
 import { Shield } from './Shield'
 
 /** The recommendation, drawn as an overhead guide sign. */
@@ -23,9 +24,11 @@ export function Recommendation() {
   const rec = assessment.recommendation
   const route = routes.routes.find((r) => r.id === rec.route_id)
   if (!route) return null
-  const metrics = assessment.routes.find((r) => r.id === rec.route_id)?.metrics
+  const assessed = assessment.routes.find((r) => r.id === rec.route_id)
+  const metrics = assessed?.metrics
 
   if (rec.all_no_travel) {
+    const firstStop = assessed?.checkpoints.find((c) => c.level === NO_TRAVEL)
     return (
       <section aria-live="polite" className="rounded-lg bg-stop p-1 text-white shadow-sm">
         <div className="rounded-md border-2 border-white px-4 py-3">
@@ -34,6 +37,11 @@ export function Recommendation() {
             Every route runs into No Travel conditions. If the trip can't wait, {route.label} has the least:{' '}
             {formatMiles(metrics?.miles_by_level.no_travel ?? 0)}.
           </p>
+          {firstStop && (
+            <p className="mt-2 text-sm text-white/90">
+              On {route.label} it starts at mile {Math.round(firstStop.mile)}, around {formatClock(firstStop.eta_utc, firstStop.tz)}.
+            </p>
+          )}
         </div>
       </section>
     )

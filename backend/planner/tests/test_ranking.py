@@ -16,7 +16,6 @@ def metrics(route_id, *, nt=0.0, severe=0.0, high=0.0, avg=0.5, duration=36_000,
         worst_level=L,
         duration_s=duration,
         distance_mi=500.0,
-        first_no_travel_mi=None,
     )
 
 
@@ -26,11 +25,6 @@ def test_route_metrics_weights_by_distance():
     assert m.unknown_miles == 10.0
     assert m.average_risk == pytest.approx(60 / 40)
     assert m.worst_level == H
-
-
-def test_route_metrics_finds_first_no_travel_mile():
-    m = route_metrics("A", "Route A", [(12.5, L), (25.0, NT), (12.5, NT)], 3600, 50.0)
-    assert m.first_no_travel_mi == 12.5
 
 
 def test_route_metrics_all_unknown_has_no_average():

@@ -165,3 +165,13 @@ def test_chicago_summer_offset():
 def test_dst_gaps_and_repeats_are_rejected(local, problem):
     with pytest.raises(ValueError, match=problem):
         resolve_departure(DENVER.point, local)
+
+
+def test_first_no_travel_mile_and_time_come_from_the_same_checkpoint():
+    def windy_east(point, hour):
+        return (60.0, 70.0, 0.0, 0.0) if point[1] > -99.0 else (10.0, 15.0, 0.0, 0.0)
+
+    route = plan(one_route(), FakeWeather(windy_east))[1]["routes"][0]
+    first = next(c for c in route["checkpoints"] if c["level"] == 4)
+    assert route["metrics"]["first_no_travel_mi"] == first["mile"] == 75
+    assert route["metrics"]["first_no_travel_eta_utc"] == first["eta_utc"]

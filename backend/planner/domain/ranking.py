@@ -15,7 +15,6 @@ class RouteMetrics:
     worst_level: Level | None
     duration_s: float
     distance_mi: float
-    first_no_travel_mi: float | None
 
 
 @dataclass(frozen=True)
@@ -41,17 +40,12 @@ def route_metrics(
     miles_by_level = dict.fromkeys(Level, 0.0)
     unknown = 0.0
     weighted = 0.0
-    first_no_travel = None
-    mile = 0.0
     for miles, level in stretches:
         if level is None:
             unknown += miles
         else:
             miles_by_level[level] += miles
             weighted += miles * level
-            if level == Level.NO_TRAVEL and first_no_travel is None:
-                first_no_travel = mile
-        mile += miles
 
     known = sum(miles_by_level.values())
     levels = [level for _, level in stretches if level is not None]
@@ -64,7 +58,6 @@ def route_metrics(
         worst_level=max(levels) if levels else None,
         duration_s=duration_s,
         distance_mi=distance_mi,
-        first_no_travel_mi=first_no_travel,
     )
 
 
