@@ -1,4 +1,4 @@
-import { formatClock, formatRate } from '../lib/format'
+import { formatClock, formatRate, formatWind } from '../lib/format'
 import { describeFactors, levelInfo } from '../lib/levels'
 import { useStore } from '../state/store'
 
@@ -56,8 +56,8 @@ export function CheckpointList() {
                     <Passes eta={c.eta_utc} tz={c.tz} />
                   </td>
                   <td className="px-1.5 py-1.5 text-right whitespace-nowrap">
-                    {c.wind_mph === null ? dash : `${Math.round(c.wind_mph)} mph`}
-                    {c.gust_mph !== null && <span className="block text-xs text-muted">gusts {Math.round(c.gust_mph)}</span>}
+                    {c.wind_mph === null ? dash : `${formatWind(c.wind_mph)} mph`}
+                    {c.gust_mph !== null && <span className="block text-xs text-muted">gusts {formatWind(c.gust_mph)}</span>}
                   </td>
                   <td className="px-1.5 py-1.5 text-right">{c.rain_in_hr === null ? dash : formatRate(c.rain_in_hr)}</td>
                   <td className="px-1.5 py-1.5 text-right">{c.snow_in_hr === null ? dash : formatRate(c.snow_in_hr)}</td>

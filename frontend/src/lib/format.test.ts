@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatDuration, formatMiles, formatRate } from './format'
+import { formatClock, formatDuration, formatMiles, formatRate, formatWind } from './format'
 
 describe('format', () => {
   it('formats durations', () => {
@@ -17,10 +17,16 @@ describe('format', () => {
     expect(formatClock('2026-12-14T13:00:00Z', 'America/Chicago')).toBe('Mon 7:00 AM CST')
   })
 
-  it('formats rain and snow rates without trailing noise', () => {
+  it('shows rain and snow at forecast precision', () => {
     expect(formatRate(0)).toBe('0')
-    expect(formatRate(0.004)).toBe('0')
-    expect(formatRate(0.1)).toBe('0.10')
-    expect(formatRate(1.234)).toBe('1.23')
+    expect(formatRate(0.004)).toBe('0.004')
+    expect(formatRate(0.1)).toBe('0.1')
+    expect(formatRate(0.496)).toBe('0.496')
+    expect(formatRate(1.106)).toBe('1.106')
+  })
+
+  it('never rounds wind up into the next band', () => {
+    expect(formatWind(34.9)).toBe('34')
+    expect(formatWind(35)).toBe('35')
   })
 })

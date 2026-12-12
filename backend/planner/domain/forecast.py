@@ -38,9 +38,11 @@ def conditions_at(series: HourlySeries, eta: datetime) -> Conditions | None:
 
     fraction = hours - hour
     wind = wind_before + (wind_after - wind_before) * fraction
+    gust = series.gust_mph[bucket]
+    # Rated at the forecast's own precision, which is also what the client shows.
     return Conditions(
-        wind_mph=wind,
-        gust_mph=series.gust_mph[bucket],
-        rain_in_hr=rain,
-        snow_in_hr=snow,
+        wind_mph=round(wind, 1),
+        gust_mph=None if gust is None else round(gust, 1),
+        rain_in_hr=round(rain, 3),
+        snow_in_hr=round(snow, 3),
     )

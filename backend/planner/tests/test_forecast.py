@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from planner.domain.forecast import HourlySeries, conditions_at
+from planner.domain.risk import Level, rain_level, wind_level
 
 START = datetime(2026, 12, 14, 12, tzinfo=UTC)
 
@@ -64,3 +65,14 @@ def test_missing_gust_is_allowed():
     c = conditions_at(series(gust_mph=gust), at(1.5))
     assert c is not None
     assert c.gust_mph is None
+
+
+def test_values_are_rated_at_forecast_precision():
+    rain_plus_showers = 0.01 + 0.09
+    c = conditions_at(
+        series(wind_mph=(34.0, 35.0, 0, 0, 0, 0), rain_in_hr=(0, rain_plus_showers, 0, 0, 0, 0)),
+        at(0.96),
+    )
+    assert (c.wind_mph, c.rain_in_hr) == (35.0, 0.1)
+    assert wind_level(c.wind_mph) == Level.HIGH
+    assert rain_level(c.rain_in_hr) == Level.MODERATE

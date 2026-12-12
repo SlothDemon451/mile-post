@@ -9,9 +9,14 @@ export function formatMiles(miles: number) {
   return `${miles.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })} mi`
 }
 
-/** Inches per hour, two decimals; anything that rounds to zero reads as 0. */
+/** Inches per hour at the forecast's precision, so the number always matches its risk band. */
 export function formatRate(inHr: number) {
-  return inHr < 0.005 ? '0' : inHr.toFixed(2)
+  return String(Number(inHr.toFixed(3)))
+}
+
+/** Whole mph, rounded down: wind bands start on whole numbers. */
+export function formatWind(mph: number) {
+  return String(Math.floor(mph))
 }
 
 const clocks = new Map<string, Intl.DateTimeFormat>()
