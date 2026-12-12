@@ -54,6 +54,7 @@ function Legend({ layer }: { layer: Layer }) {
 export function TimeBar() {
   const routes = useStore((s) => s.routes)
   const heatmap = useStore((s) => s.heatmap)
+  const failed = useStore((s) => s.status === 'failed')
   const playing = useStore((s) => s.playing)
   const setPlaying = useStore((s) => s.setPlaying)
   const layer = useStore((s) => s.layer)
@@ -145,7 +146,11 @@ export function TimeBar() {
             </button>
           ))}
         </div>
-        {heatmap ? <Legend layer={layer} /> : <span className="text-xs text-muted">Loading the weather map…</span>}
+        {heatmap ? (
+          <Legend layer={layer} />
+        ) : (
+          <span className="text-xs text-muted">{failed ? 'Weather map unavailable' : 'Loading the weather map…'}</span>
+        )}
       </div>
     </div>
   )
