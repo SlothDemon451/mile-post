@@ -10,6 +10,7 @@ LatLon = tuple[float, float]
 EARTH_RADIUS_M = 6_371_008.8
 M_PER_DEG = EARTH_RADIUS_M * math.pi / 180
 MILE_M = 1609.344
+OVERLAP_SAMPLE_M = 1500
 
 
 def haversine_m(a: LatLon, b: LatLon) -> float:
@@ -94,6 +95,6 @@ def overlap_fraction(
     candidate: Sequence[LatLon], existing: Sequence[LatLon], tolerance_m: float = 800
 ) -> float:
     """Share of the candidate's length that runs within `tolerance_m` of `existing`."""
-    samples = resample(candidate, 500)
-    distances = min_distance_m(samples, resample(existing, 500))
+    samples = resample(candidate, OVERLAP_SAMPLE_M)
+    distances = min_distance_m(samples, resample(existing, OVERLAP_SAMPLE_M))
     return float((distances <= tolerance_m).mean())
