@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -15,6 +16,8 @@ from .common import CallLimiter, ProviderError
 
 BASE_URL = "https://api.tomtom.com"
 ROUTE_CACHE_S = 30 * 60
+# "I-80 E" and "I-80 W" are the same road.
+DIRECTION = re.compile(r"\s+[NSEW]B?$")
 SEARCH_CACHE_S = 24 * 60 * 60
 
 # Typical 53 ft tractor-trailer.
@@ -165,7 +168,8 @@ def _main_roads(instructions: list[dict], length_m: float, count: int = 2) -> tu
     offsets = [i.get("routeOffsetInMeters", 0) for i in instructions] + [length_m]
     for instruction, start, end in zip(instructions, offsets, offsets[1:], strict=False):
         if numbers := instruction.get("roadNumbers"):
-            metres[numbers[0]] = metres.get(numbers[0], 0) + end - start
+            road = DIRECTION.sub("", numbers[0])
+            metres[road] = metres.get(road, 0) + end - start
     return tuple(sorted(metres, key=metres.get, reverse=True)[:count])
 
 

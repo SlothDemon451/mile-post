@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from planner.providers.common import CallLimiter, ProviderError
-from planner.providers.tomtom import Place, TomTomClient
+from planner.providers.tomtom import Place, TomTomClient, _main_roads
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DEPART = datetime(2026, 12, 14, 13, tzinfo=UTC)
@@ -117,3 +117,12 @@ def test_cached_routes_skip_the_budget():
     client._limiter = limiter
     for _ in range(2):
         client.routes((40.0, -100.0), (40.1, -99.0), DEPART, gross_kg=30_000, alternatives=2)
+
+
+def test_road_numbers_ignore_direction():
+    instructions = [
+        {"routeOffsetInMeters": 0, "roadNumbers": ["I-80 E"]},
+        {"routeOffsetInMeters": 100, "roadNumbers": ["US-287 S"]},
+        {"routeOffsetInMeters": 150, "roadNumbers": ["I-80 W"]},
+    ]
+    assert _main_roads(instructions, 400) == ("I-80", "US-287")
