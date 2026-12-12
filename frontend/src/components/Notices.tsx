@@ -9,9 +9,10 @@ export function Notices() {
 
   return (
     <div className="space-y-2" aria-live="polite">
-      {replay && routes && (
+      {routes?.mode === 'replay' && (
         <p className="rounded-md bg-shield px-3 py-2 text-sm text-white">
-          Replaying archived weather from {formatDate(routes.departure_utc, routes.origin_tz)}: {replay.title}.
+          Replaying archived weather from {formatDate(routes.departure_utc, routes.origin_tz)}
+          {replay ? `: ${replay.title}` : ''}.
         </p>
       )}
       {status === 'failed' && error && (

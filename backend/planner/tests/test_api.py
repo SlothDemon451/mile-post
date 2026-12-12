@@ -124,7 +124,9 @@ def test_too_far_ahead(client, fakes):
 def test_places(client, fakes):
     response = client.get("/api/places", {"q": "denv"})
     assert response.status_code == 200
-    assert response.json() == {"results": [{"label": "Denver, CO", "lat": 39.74, "lon": -104.99}]}
+    assert response.json() == {
+        "results": [{"label": "Denver, CO", "lat": 39.74, "lon": -104.99, "tz": "America/Denver"}]
+    }
 
 
 def test_places_needs_three_characters(client, fakes):
@@ -138,6 +140,7 @@ def test_scenarios_are_valid_replay_requests(client):
     assert [s["id"] for s in scenarios] == ["wyoming-wind", "lake-effect-snow", "hurricane-milton"]
     for scenario in scenarios:
         assert scenario["title"] and scenario["summary"]
+        assert scenario["request"]["origin"]["tz"].startswith("America/")
         serializer = PlanRequestSerializer(data=scenario["request"])
         assert serializer.is_valid(), serializer.errors
         assert serializer.plan_input().mode == "replay"

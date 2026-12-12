@@ -14,6 +14,7 @@ from planner.providers.openmeteo import OpenMeteoClient, free_tier_limiter
 from planner.providers.tomtom import TomTomClient
 from planner.services import scenarios
 from planner.services.plan import run_plan
+from planner.services.timezones import tz_name
 
 from .serializers import PlanRequestSerializer
 from .streaming import ndjson_response
@@ -68,7 +69,12 @@ class PlacesView(APIView):
         except ProviderError as error:
             return Response({"error": error.message}, status=502)
         return Response(
-            {"results": [{"label": p.label, "lat": p.lat, "lon": p.lon} for p in results]}
+            {
+                "results": [
+                    {"label": p.label, "lat": p.lat, "lon": p.lon, "tz": tz_name(p.point)}
+                    for p in results
+                ]
+            }
         )
 
 

@@ -3,12 +3,14 @@
 import json
 from pathlib import Path
 
+from .timezones import tz_name
+
 # Written by `manage.py record_scenarios`.
 RECORDINGS = Path(__file__).resolve().parents[1] / "recordings"
 
 
 def _place(label: str, lat: float, lon: float) -> dict:
-    return {"label": label, "lat": lat, "lon": lon}
+    return {"label": label, "lat": lat, "lon": lon, "tz": tz_name((lat, lon))}
 
 
 def _scenario(
@@ -40,7 +42,7 @@ SCENARIOS = (
     _scenario(
         "wyoming-wind",
         "Wyoming wind on I-80",
-        "Salt Lake City to Denver on May 6, 2024, with 48 mph winds and 70 mph gusts on I-80.",
+        "Salt Lake City to Denver on May 6, 2024, with 48 mph winds and gusts over 70 mph on I-80.",
         _place("Salt Lake City, UT", 40.7608, -111.8910),
         _place("Denver, CO", 39.7392, -104.9903),
         "2024-05-06T08:00",

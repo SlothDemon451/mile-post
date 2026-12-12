@@ -10,7 +10,7 @@ export function TripForm() {
   const plan = useStore((s) => s.plan)
   const status = useStore((s) => s.status)
   const errors = useStore((s) => s.fieldErrors)
-  const originTz = useStore((s) => s.routes?.origin_tz)
+  const originTz = useStore((s) => s.form.origin?.tz ?? s.routes?.origin_tz)
 
   const busy = status === 'routing' || status === 'assessing'
   const ready = form.origin && form.destination
@@ -59,7 +59,8 @@ export function TripForm() {
             className="w-full min-w-0 rounded-md border border-rule bg-white px-2.5 py-2 text-[15px] focus:border-ink"
           />
           <p id="departure-hint" className="mt-1 text-xs text-muted">
-            Local time at the origin{originTz ? ` (${originTz.replace('_', ' ')})` : ''}
+            Local time at the origin{originTz ? ` (${originTz.replace('_', ' ')})` : ''}. Past dates replay archived
+            weather.
           </p>
         </div>
         <div>

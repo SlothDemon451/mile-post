@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { FieldErrors, streamPlan, streamScenario } from '../api/client'
 import type { AssessmentMsg, HeatmapMsg, Place, PlanMessage, RoutesMsg, Scenario, Spacing } from '../api/types'
+import { departureMode, nextHourAt } from '../lib/departure'
 import { clock } from './clock'
 
 export type Layer = 'risk' | 'wind' | 'rain' | 'snow'
@@ -16,6 +17,7 @@ export type Form = {
 
 type State = {
   form: Form
+  departureEdited: boolean
   replay: { title: string } | null
   status: Status
   fieldErrors: Record<string, string[]>
@@ -39,14 +41,6 @@ type State = {
 type Stream = (onMessage: (message: PlanMessage) => void, signal: AbortSignal) => Promise<void>
 
 let controller: AbortController | null = null
-
-function nextHour() {
-  const d = new Date()
-  d.setMinutes(0, 0, 0)
-  d.setHours(d.getHours() + 1)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`
-}
 
 export const useStore = create<State>((set, get) => {
   async function run(stream: Stream, replay: State['replay']) {
@@ -91,6 +85,9 @@ export const useStore = create<State>((set, get) => {
         },
         signal,
       )
+      if (!signal.aborted && get().status !== 'done' && get().status !== 'failed') {
+        set({ status: 'failed', error: 'The plan stopped before it finished. Try again.' })
+      }
     } catch (error) {
       if (signal.aborted) return
       if (error instanceof FieldErrors) set({ status: 'idle', fieldErrors: error.fields })
@@ -99,7 +96,8 @@ export const useStore = create<State>((set, get) => {
   }
 
   return {
-    form: { origin: null, destination: null, departureLocal: nextHour(), loadLb: 32_000, spacingMi: 25 },
+    form: { origin: null, destination: null, departureLocal: nextHourAt(), loadLb: 32_000, spacingMi: 25 },
+    departureEdited: false,
     replay: null,
     status: 'idle',
     fieldErrors: {},
@@ -112,7 +110,14 @@ export const useStore = create<State>((set, get) => {
     layer: 'risk',
     playing: false,
 
-    setForm: (patch) => set((s) => ({ form: { ...s.form, ...patch }, fieldErrors: {} })),
+    setForm: (patch) =>
+      set((s) => {
+        const form = { ...s.form, ...patch }
+        const departureEdited = s.departureEdited || 'departureLocal' in patch
+        // Until the user picks a time, default to the next hour at the origin.
+        if (!departureEdited && patch.origin?.tz) form.departureLocal = nextHourAt(patch.origin.tz)
+        return { form, departureEdited, fieldErrors: {} }
+      }),
 
     plan() {
       const { form } = get()
@@ -123,7 +128,7 @@ export const useStore = create<State>((set, get) => {
         departure_local: form.departureLocal,
         load_lb: form.loadLb,
         spacing_mi: form.spacingMi,
-        mode: 'live' as const,
+        mode: departureMode(form.departureLocal),
       }
       return run((onMessage, signal) => streamPlan(request, onMessage, signal), null)
     },
@@ -138,6 +143,7 @@ export const useStore = create<State>((set, get) => {
           loadLb: r.load_lb,
           spacingMi: r.spacing_mi,
         },
+        departureEdited: true,
       })
       return run((onMessage, signal) => streamScenario(scenario.id, onMessage, signal), { title: scenario.title })
     },

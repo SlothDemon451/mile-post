@@ -8,6 +8,7 @@ export const placeSchema = z.object({
   label: z.string(),
   lat: z.number(),
   lon: z.number(),
+  tz: z.string().optional(),
 })
 
 const routeSchema = z.object({
@@ -137,9 +138,7 @@ export type Route = RoutesMsg['routes'][number]
 export type AssessmentMsg = z.infer<typeof assessmentMsgSchema>
 export type RouteAssessment = AssessmentMsg['routes'][number]
 export type Checkpoint = RouteAssessment['checkpoints'][number]
-export type Recommendation = AssessmentMsg['recommendation']
 export type HeatmapMsg = z.infer<typeof heatmapMsgSchema>
-export type ErrorMsg = z.infer<typeof errorMsgSchema>
 export type PlanMessage = z.infer<typeof planMessageSchema>
 export type Scenario = z.infer<typeof scenarioSchema>
 export type PlanRequest = Scenario['request'] | (Omit<Scenario['request'], 'mode'> & { mode: 'live' })
