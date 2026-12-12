@@ -41,6 +41,7 @@ def test_parses_routes_with_monotonic_timeline():
     assert (t.distances_m[-1], t.seconds[-1]) == (85_000, 3600)
     assert t.seconds_at(20_000) == 900
     assert all(a <= b for a, b in pairwise(t.seconds))
+    assert first.roads == ("I-76", "US-34")
 
 
 def test_sends_truck_parameters():

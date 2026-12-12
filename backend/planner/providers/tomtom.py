@@ -39,6 +39,10 @@ class Place:
     lat: float
     lon: float
 
+    @property
+    def point(self) -> LatLon:
+        return (self.lat, self.lon)
+
 
 @dataclass(frozen=True)
 class RawRoute:
@@ -46,6 +50,7 @@ class RawRoute:
     length_m: float
     duration_s: float
     timeline: Timeline
+    roads: tuple[str, ...] = ()
 
 
 class TomTomClient:
@@ -96,6 +101,8 @@ class TomTomClient:
         return [_parse_place(result) for result in data.get("results", [])]
 
     def _get(self, path: str, params: list[tuple[str, str]], ttl: int) -> dict:
+        if not self._key:
+            raise ProviderError("NOT_CONFIGURED", "Routing is not configured on the server.")
         cache_key = "tomtom:" + hashlib.sha256(json.dumps([path, params]).encode()).hexdigest()
         if (cached := cache.get(cache_key)) is not None:
             return cached
@@ -128,12 +135,29 @@ def _parse_route(route: dict) -> RawRoute:
         for m in route.get("progress") or []
         if "distanceInMeters" in m and "travelTimeInSeconds" in m
     ]
+    instructions = (route.get("guidance") or {}).get("instructions", [])
     marks += [
         (i["routeOffsetInMeters"], i["travelTimeInSeconds"])
-        for i in (route.get("guidance") or {}).get("instructions", [])
+        for i in instructions
         if "routeOffsetInMeters" in i and "travelTimeInSeconds" in i
     ]
-    return RawRoute(points, length, duration, Timeline.from_marks(marks, length, duration))
+    return RawRoute(
+        points,
+        length,
+        duration,
+        Timeline.from_marks(marks, length, duration),
+        _main_roads(instructions, length),
+    )
+
+
+def _main_roads(instructions: list[dict], length_m: float, count: int = 2) -> tuple[str, ...]:
+    """Road numbers covering the most distance, credited from each instruction to the next."""
+    metres: dict[str, float] = {}
+    offsets = [i.get("routeOffsetInMeters", 0) for i in instructions] + [length_m]
+    for instruction, start, end in zip(instructions, offsets, offsets[1:], strict=False):
+        if numbers := instruction.get("roadNumbers"):
+            metres[numbers[0]] = metres.get(numbers[0], 0) + end - start
+    return tuple(sorted(metres, key=metres.get, reverse=True)[:count])
 
 
 def _parse_place(result: dict) -> Place:

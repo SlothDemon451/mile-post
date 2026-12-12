@@ -11,6 +11,7 @@ EARTH_RADIUS_M = 6_371_008.8
 M_PER_DEG = EARTH_RADIUS_M * math.pi / 180
 MILE_M = 1609.344
 OVERLAP_SAMPLE_M = 1500
+DISTANCE_CHUNK = 128
 
 
 def haversine_m(a: LatLon, b: LatLon) -> float:
@@ -67,28 +68,51 @@ def resample(points: Sequence[LatLon], step_m: float) -> list[LatLon]:
     return list(zip(np.interp(ds, cum, pts[:, 0]), np.interp(ds, cum, pts[:, 1]), strict=True))
 
 
-def min_distance_m(points: Sequence[LatLon], line: Sequence[LatLon]) -> np.ndarray:
-    """Distance in metres from each point to the nearest segment of `line`."""
+def min_distance_m(
+    points: Sequence[LatLon], line: Sequence[LatLon], max_m: float = math.inf
+) -> np.ndarray:
+    """Distance in metres from each point to the nearest segment of `line`.
+
+    Segments outside each chunk's bounding box padded by `max_m` are skipped, so points
+    farther than `max_m` from the line may get `inf`.
+    """
     pts = np.asarray(points, dtype=float)
     seg = np.asarray(line, dtype=float)
     a, b = (seg[:-1], seg[1:]) if len(seg) > 1 else (seg, seg)
-    out = np.empty(len(pts))
-    chunk = max(1, 1_000_000 // len(a))
-    for start in range(0, len(pts), chunk):
-        p = pts[start : start + chunk]
-        # Equirectangular projection around the chunk; accurate for corridor-scale distances.
-        scale = np.array([M_PER_DEG, M_PER_DEG * math.cos(math.radians(p[:, 0].mean()))])
-        pp, aa, bb = p * scale, a * scale, b * scale
+    seg_lo, seg_hi = np.minimum(a, b), np.maximum(a, b)
+    out = np.full(len(pts), np.inf)
+
+    for start in range(0, len(pts), DISTANCE_CHUNK):
+        p = pts[start : start + DISTANCE_CHUNK]
+        aa, bb = a, b
+        if math.isfinite(max_m):
+            widest = math.cos(math.radians(min(np.abs(p[:, 0]).max(), 89.0)))
+            pad = np.array([max_m / M_PER_DEG, max_m / (M_PER_DEG * widest)])
+            lo, hi = p.min(axis=0) - pad, p.max(axis=0) + pad
+            near = np.all((seg_hi >= lo) & (seg_lo <= hi), axis=1)
+            if not near.any():
+                continue
+            aa, bb = a[near], b[near]
+        out[start : start + len(p)] = _segment_distances(p, aa, bb)
+    return out
+
+
+def _segment_distances(p: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    # Equirectangular projection around the points; accurate at corridor scale.
+    scale = np.array([M_PER_DEG, M_PER_DEG * math.cos(math.radians(p[:, 0].mean()))])
+    result = np.full(len(p), np.inf)
+    step = max(1, 1_000_000 // len(p))
+    for i in range(0, len(a), step):
+        pp, aa, bb = p * scale, a[i : i + step] * scale, b[i : i + step] * scale
         ab = bb - aa
         length_sq = (ab**2).sum(axis=1)
         length_sq[length_sq == 0] = 1.0
         ap = pp[:, None, :] - aa[None, :, :]
         t = np.clip((ap * ab[None]).sum(axis=2) / length_sq, 0.0, 1.0)
         closest = aa[None] + t[..., None] * ab[None]
-        out[start : start + chunk] = np.sqrt(((pp[:, None, :] - closest) ** 2).sum(axis=2)).min(
-            axis=1
-        )
-    return out
+        d = np.sqrt(((pp[:, None, :] - closest) ** 2).sum(axis=2)).min(axis=1)
+        result = np.minimum(result, d)
+    return result
 
 
 def overlap_fraction(
@@ -96,5 +120,5 @@ def overlap_fraction(
 ) -> float:
     """Share of the candidate's length that runs within `tolerance_m` of `existing`."""
     samples = resample(candidate, OVERLAP_SAMPLE_M)
-    distances = min_distance_m(samples, resample(existing, OVERLAP_SAMPLE_M))
+    distances = min_distance_m(samples, resample(existing, OVERLAP_SAMPLE_M), max_m=tolerance_m)
     return float((distances <= tolerance_m).mean())

@@ -59,3 +59,10 @@ def test_overlap_counts_the_shared_part():
 
 def test_snap_to_lattice():
     assert snap((41.7934, -107.2381)) == (41.80, -107.25)
+
+
+def test_max_distance_skips_far_segments_but_keeps_near_ones_exact():
+    far_and_near = [(40.045, -99.5), (45.0, -99.5)]
+    d = min_distance_m(far_and_near, LINE, max_m=10_000)
+    assert d[0] == pytest.approx(5_004, rel=0.01)
+    assert d[1] > 10_000

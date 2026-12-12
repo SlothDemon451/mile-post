@@ -441,17 +441,27 @@
      {
       "routeOffsetInMeters": 0,
       "travelTimeInSeconds": 0,
-      "pointIndex": 0
+      "pointIndex": 0,
+      "roadNumbers": [
+       "US-34"
+      ]
      },
      {
       "routeOffsetInMeters": 20000,
       "travelTimeInSeconds": 900.0,
-      "pointIndex": 25
+      "pointIndex": 25,
+      "roadNumbers": [
+       "I-76",
+       "US-6"
+      ]
      },
      {
       "routeOffsetInMeters": 70000,
       "travelTimeInSeconds": 2880.0,
-      "pointIndex": 80
+      "pointIndex": 80,
+      "roadNumbers": [
+       "I-80"
+      ]
      }
     ]
    }
@@ -896,17 +906,27 @@
      {
       "routeOffsetInMeters": 0,
       "travelTimeInSeconds": 0,
-      "pointIndex": 0
+      "pointIndex": 0,
+      "roadNumbers": [
+       "US-34"
+      ]
      },
      {
       "routeOffsetInMeters": 20000,
       "travelTimeInSeconds": 975.0,
-      "pointIndex": 25
+      "pointIndex": 25,
+      "roadNumbers": [
+       "I-76",
+       "US-6"
+      ]
      },
      {
       "routeOffsetInMeters": 70000,
       "travelTimeInSeconds": 3120.0,
-      "pointIndex": 80
+      "pointIndex": 80,
+      "roadNumbers": [
+       "I-80"
+      ]
      }
     ]
    }

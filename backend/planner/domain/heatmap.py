@@ -63,7 +63,10 @@ def _corridor_cells(lines, west, south, east, north, step, buffer_m) -> Grid:
         [(south + (r.ravel() + 0.5) * step), (west + (c.ravel() + 0.5) * step)]
     )
     sample_m = max(2000.0, step * M_PER_DEG / 4)
-    nearest = np.min([min_distance_m(centres, resample(line, sample_m)) for line in lines], axis=0)
+    nearest = np.min(
+        [min_distance_m(centres, resample(line, sample_m), max_m=buffer_m) for line in lines],
+        axis=0,
+    )
     keep = np.flatnonzero(nearest <= buffer_m)
     return Grid(
         west=west,
