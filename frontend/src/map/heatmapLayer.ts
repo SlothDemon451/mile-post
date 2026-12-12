@@ -13,8 +13,8 @@ void main() {
   gl_Position = u_matrix * vec4(a_merc, 0.0, 1.0);
 }`
 
-// Each texel holds (value x known, known, unknown). Linear filtering blends neighbouring cells and
-// neighbouring hours in one read; dividing by `known` averages only cells that have a forecast.
+// Each texel holds (value x known, known, unknown). Filtering blends neighbouring cells and hours;
+// dividing by `known` averages only cells that have a forecast.
 const FRAGMENT = `#version 300 es
 precision highp float;
 precision highp sampler3D;
@@ -29,6 +29,36 @@ out vec4 fragColor;
 
 const float PI = 3.141592653589793;
 const float EDGE = 0.06;
+
+// Cubic B-spline over the grid from four linear reads (hardware does the rest), so cell edges
+// round off instead of showing as squares. Time stays linear between hours.
+vec4 cubic(float v) {
+  vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v;
+  vec4 s = n * n * n;
+  float x = s.x;
+  float y = s.y - 4.0 * s.x;
+  float z = s.z - 4.0 * s.y + 6.0 * s.x;
+  return vec4(x, y, z, 6.0 - x - y - z) / 6.0;
+}
+
+vec4 sampleSmooth(vec3 coord) {
+  vec2 size = vec2(textureSize(u_data, 0).xy);
+  vec2 cell = coord.xy * size - 0.5;
+  vec2 f = fract(cell);
+  cell -= f;
+  vec4 xc = cubic(f.x);
+  vec4 yc = cubic(f.y);
+  vec4 c = cell.xxyy + vec2(-0.5, 1.5).xyxy;
+  vec4 s = vec4(xc.xz + xc.yw, yc.xz + yc.yw);
+  vec4 o = (c + vec4(xc.yw, yc.yw) / s) / size.xxyy;
+  vec4 s0 = texture(u_data, vec3(o.xz, coord.z));
+  vec4 s1 = texture(u_data, vec3(o.yz, coord.z));
+  vec4 s2 = texture(u_data, vec3(o.xw, coord.z));
+  vec4 s3 = texture(u_data, vec3(o.yw, coord.z));
+  float sx = s.x / (s.x + s.y);
+  float sy = s.z / (s.z + s.w);
+  return mix(mix(s3, s2, sx), mix(s1, s0, sx), sy);
+}
 
 vec4 bandColor(float index) {
   float nearest = floor(index + 0.5);
@@ -54,7 +84,7 @@ void main() {
   float lon = v_merc.x * 360.0 - 180.0;
   float lat = degrees(2.0 * atan(exp(PI - 2.0 * PI * v_merc.y))) - 90.0;
   vec2 uv = (vec2(lon, lat) - u_bounds.xy) / u_bounds.zw;
-  vec4 texel = texture(u_data, vec3(uv, u_time));
+  vec4 texel = sampleSmooth(vec3(uv, u_time));
   float corridor = texel.g + texel.b;
   if (corridor < 0.02) discard;
 
@@ -65,7 +95,9 @@ void main() {
   }
   float stripe = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 12.0));
   color = mix(color, vec4(0.55, 0.58, 0.62, 0.18 + 0.22 * stripe), texel.b / corridor);
-  float alpha = color.a * smoothstep(0.1, 0.55, corridor);
+  vec2 inset = min(uv, 1.0 - uv) * vec2(textureSize(u_data, 0).xy);
+  float border = smoothstep(0.0, 2.0, min(inset.x, inset.y));
+  float alpha = color.a * smoothstep(0.1, 0.55, corridor) * border;
   fragColor = vec4(color.rgb * alpha, alpha);
 }`
 
