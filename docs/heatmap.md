@@ -30,11 +30,11 @@ These become a `cols × rows × 49` 3D texture with linear filtering. Because R 
 
 The layer draws one rectangle covering the grid. The fragment shader converts each pixel's Mercator position back to longitude and latitude, so the grid lines up with the basemap at any latitude.
 
-**Space.** A plain linear read shows the grid as squares. The shader takes a cubic B-spline over 4×4 cells instead, built from four linear reads by offsetting each read inside its cell. The edge of the grid fades out over two cells.
+**Space.** A plain linear read shows the grid as squares. The shader interpolates over 4×4 cells with a Catmull-Rom spline instead. It passes through every cell's value, so a one-cell storm peak still shows its level, and the result is clamped to the four nearest cells so it never overshoots into a band no cell has. The edge of the grid fades out over two cells.
 
 **Time.** `u_time` puts the slider's hour on the texture's third axis. The hardware blends the two neighbouring hours, so dragging between 14:00 and 15:00 moves smoothly. Moving the slider or pressing Play only changes this one uniform and asks MapLibre to repaint.
 
-**Colour.** The risk layer uses the five risk colours, with the colour changing where the whole part of the index changes, which is exactly the table's thresholds. The change is softened over a small width so band edges don't look jagged. The wind, rain and snow layers use six-stop ramps whose colour changes also sit on the table's thresholds.
+**Colour.** The risk layer uses the five risk colours, with the colour changing where the whole part of the index changes, which is exactly the table's thresholds. To keep outlines from looking jagged, the colour blends across the one pixel below each edge, so any value at or above a threshold still gets its band's full colour. The wind, rain and snow layers use six-stop ramps whose colour changes also sit on the table's thresholds.
 
 The texture is uploaded again only when a new plan arrives or the layer changes. Decoded layers are cached, so switching back to a layer doesn't decode it again.
 
@@ -42,4 +42,4 @@ The texture is uploaded again only when a new plan arrives or the layer changes.
 
 For an 800-mile trip (36 × 21 cells), the texture is 148 KB. Measured in Chrome, a slider move costs about 0.04 ms of main-thread work and makes no network requests.
 
-The map is an overview. Checkpoint levels and the recommendation come from the exact forecast values at each checkpoint, not from the smoothed map.
+The map is an overview. Checkpoint levels and the recommendation come from the forecast values at each checkpoint, not from the interpolated map.

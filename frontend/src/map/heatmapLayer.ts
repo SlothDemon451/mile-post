@@ -28,46 +28,49 @@ in vec2 v_merc;
 out vec4 fragColor;
 
 const float PI = 3.141592653589793;
-const float EDGE = 0.06;
 
-// Cubic B-spline over the grid from four linear reads (hardware does the rest), so cell edges
-// round off instead of showing as squares. Time stays linear between hours.
-vec4 cubic(float v) {
-  vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v;
-  vec4 s = n * n * n;
-  float x = s.x;
-  float y = s.y - 4.0 * s.x;
-  float z = s.z - 4.0 * s.y + 6.0 * s.x;
-  return vec4(x, y, z, 6.0 - x - y - z) / 6.0;
+// Catmull-Rom passes through every cell's value, so a storm peak keeps its level; the result is
+// clamped to the four nearest cells so it never overshoots. Time stays linear between hours.
+vec4 catmullRom(float t) {
+  float t2 = t * t;
+  float t3 = t2 * t;
+  return 0.5 * vec4(-t3 + 2.0 * t2 - t, 3.0 * t3 - 5.0 * t2 + 2.0, -3.0 * t3 + 4.0 * t2 + t, t3 - t2);
 }
 
-vec4 sampleSmooth(vec3 coord) {
+vec4 sampleSmooth(vec3 coord, out vec2 range) {
   vec2 size = vec2(textureSize(u_data, 0).xy);
   vec2 cell = coord.xy * size - 0.5;
-  vec2 f = fract(cell);
-  cell -= f;
-  vec4 xc = cubic(f.x);
-  vec4 yc = cubic(f.y);
-  vec4 c = cell.xxyy + vec2(-0.5, 1.5).xyxy;
-  vec4 s = vec4(xc.xz + xc.yw, yc.xz + yc.yw);
-  vec4 o = (c + vec4(xc.yw, yc.yw) / s) / size.xxyy;
-  vec4 s0 = texture(u_data, vec3(o.xz, coord.z));
-  vec4 s1 = texture(u_data, vec3(o.yz, coord.z));
-  vec4 s2 = texture(u_data, vec3(o.xw, coord.z));
-  vec4 s3 = texture(u_data, vec3(o.yw, coord.z));
-  float sx = s.x / (s.x + s.y);
-  float sy = s.z / (s.z + s.w);
-  return mix(mix(s3, s2, sx), mix(s1, s0, sx), sy);
+  vec2 base = floor(cell);
+  vec4 wx = catmullRom(cell.x - base.x);
+  vec4 wy = catmullRom(cell.y - base.y);
+  vec4 sum = vec4(0.0);
+  vec4 lo = vec4(1.0);
+  vec4 hi = vec4(0.0);
+  range = vec2(1.0, 0.0);
+  for (int j = 0; j < 4; j++) {
+    for (int i = 0; i < 4; i++) {
+      vec4 t = texture(u_data, vec3((base + vec2(i, j) - 0.5) / size, coord.z));
+      sum += wx[i] * wy[j] * t;
+      if ((i == 1 || i == 2) && (j == 1 || j == 2)) {
+        lo = min(lo, t);
+        hi = max(hi, t);
+        if (t.g > 0.004) range = vec2(min(range.x, t.r / t.g), max(range.y, t.r / t.g));
+      }
+    }
+  }
+  return clamp(sum, lo, hi);
 }
 
-vec4 bandColor(float index) {
-  float nearest = floor(index + 0.5);
-  float d = index - nearest;
-  if (nearest >= 1.0 && nearest <= 4.0 && abs(d) < EDGE) {
-    int k = int(nearest);
-    return mix(u_colors[k - 1], u_colors[k], smoothstep(-EDGE, EDGE, d));
+// Bands start on whole numbers. Blending only across the pixel below each edge keeps outlines smooth
+// while every value at or above a threshold gets its band's full colour.
+vec4 bandColor(float index, float pixel) {
+  int level = int(clamp(floor(index), 0.0, 4.0));
+  vec4 color = u_colors[level];
+  if (level < 4) {
+    float edge = float(level + 1);
+    color = mix(color, u_colors[level + 1], smoothstep(edge - max(pixel, 1e-4), edge, index));
   }
-  return u_colors[int(clamp(floor(index), 0.0, 4.0))];
+  return color;
 }
 
 vec4 rampColor(float v) {
@@ -84,15 +87,16 @@ void main() {
   float lon = v_merc.x * 360.0 - 180.0;
   float lat = degrees(2.0 * atan(exp(PI - 2.0 * PI * v_merc.y))) - 90.0;
   vec2 uv = (vec2(lon, lat) - u_bounds.xy) / u_bounds.zw;
-  vec4 texel = sampleSmooth(vec3(uv, u_time));
+  vec2 range;
+  vec4 texel = sampleSmooth(vec3(uv, u_time), range);
+  bool known = texel.g > 0.004 && range.x <= range.y;
+  float value = known ? clamp(texel.r / texel.g, range.x, range.y) * 255.0 : 0.0;
+  float pixel = fwidth(value);
   float corridor = texel.g + texel.b;
   if (corridor < 0.02) discard;
 
   vec4 color = vec4(0.0);
-  if (texel.g > 0.004) {
-    float value = texel.r / texel.g * 255.0;
-    color = u_bands == 1 ? bandColor(value / 50.0) : rampColor(value);
-  }
+  if (known) color = u_bands == 1 ? bandColor(value / 50.0, pixel / 50.0) : rampColor(value);
   float stripe = step(0.5, fract((gl_FragCoord.x + gl_FragCoord.y) / 12.0));
   color = mix(color, vec4(0.55, 0.58, 0.62, 0.18 + 0.22 * stripe), texel.b / corridor);
   vec2 inset = min(uv, 1.0 - uv) * vec2(textureSize(u_data, 0).xy);
