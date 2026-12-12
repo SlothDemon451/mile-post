@@ -1,4 +1,5 @@
 import json
+import zlib
 from datetime import timedelta
 
 import pytest
@@ -48,6 +49,26 @@ def test_plan_streams_ndjson(client, fakes):
         "heatmap",
         "done",
     ]
+
+
+def test_each_message_is_sent_as_soon_as_it_is_ready(client, fakes, monkeypatch):
+    weather = FakeWeather(calm)
+    monkeypatch.setattr(views, "get_weather", lambda historical: weather)
+    response = client.post(
+        "/api/plans",
+        json.dumps(body()),
+        content_type="application/json",
+        HTTP_ACCEPT_ENCODING="gzip",
+    )
+    assert response["Content-Encoding"] == "gzip"
+    inflate = zlib.decompressobj(wbits=31)
+    received = b""
+    for chunk in response.streaming_content:
+        received += inflate.decompress(chunk)
+        if b"\n" in received:
+            break
+    assert json.loads(received.split(b"\n")[0])["type"] == "routes"
+    assert weather.requested == []
 
 
 @pytest.mark.parametrize(
