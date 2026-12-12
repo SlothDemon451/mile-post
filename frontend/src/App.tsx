@@ -1,8 +1,11 @@
 import { CheckpointList } from './components/CheckpointList'
+import { MapStatus } from './components/MapStatus'
 import { Notices } from './components/Notices'
 import { Recommendation } from './components/Recommendation'
 import { RouteCards } from './components/RouteCards'
+import { TimeBar } from './components/TimeBar'
 import { TripForm } from './components/TripForm'
+import { MapView } from './map/MapView'
 
 export default function App() {
   return (
@@ -23,7 +26,11 @@ export default function App() {
           <CheckpointList />
         </div>
       </aside>
-      <main className="relative h-[52vh] shrink-0 md:h-full md:flex-1" />
+      <main className="relative h-[52vh] shrink-0 md:h-full md:flex-1">
+        <MapView />
+        <MapStatus />
+        <TimeBar />
+      </main>
     </div>
   )
 }
