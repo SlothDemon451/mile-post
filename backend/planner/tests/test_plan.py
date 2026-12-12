@@ -3,8 +3,9 @@ from datetime import UTC, datetime
 import pytest
 
 from planner.domain.geometry import MILE_M
+from planner.providers.common import ProviderError
 from planner.providers.fakes import FakeTomTom, FakeWeather
-from planner.providers.tomtom import Place, ProviderError
+from planner.providers.tomtom import Place
 from planner.services.plan import PlanInput, run_plan
 from planner.services.timezones import resolve_departure
 
@@ -40,7 +41,7 @@ def test_routes_message():
     first = routes["routes"][0]
     assert first["id"] == "A"
     assert first["label"] == "Route A"
-    assert first["via"] == "I-70"
+    assert first["roads"] == ["I-70"]
     assert first["distance_mi"] == pytest.approx(100, abs=0.5)
     assert first["timeline"][-1][0] == pytest.approx(first["distance_mi"] * MILE_M, rel=1e-3)
 

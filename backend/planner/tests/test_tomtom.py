@@ -6,7 +6,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from planner.providers.tomtom import Place, ProviderError, TomTomClient
+from planner.providers.common import CallLimiter, ProviderError
+from planner.providers.tomtom import Place, TomTomClient
 
 FIXTURES = Path(__file__).parent / "fixtures"
 DEPART = datetime(2026, 12, 14, 13, tzinfo=UTC)
@@ -98,3 +99,21 @@ def test_search_query_stays_one_path_segment():
         b"/search/2/search/..%2F..%2Frouting%2Fx%3Fkey%3Dy%20%231.json"
     )
     assert seen[0].url.params["key"] == "test-key"
+
+
+def test_routing_budget_is_enforced():
+    limiter = CallLimiter(per_min=1, per_hour=10, per_day=10, clock=lambda: 0.0)
+    client = client_returning((200, fixture("tomtom_route.json")))
+    client._limiter = limiter
+    client.routes((40.0, -100.0), (40.1, -99.0), DEPART, gross_kg=30_000, alternatives=2)
+    with pytest.raises(ProviderError) as error:
+        client.routes((40.0, -100.0), (40.2, -99.0), DEPART, gross_kg=30_000, alternatives=2)
+    assert error.value.code == "ROUTING_BUSY"
+
+
+def test_cached_routes_skip_the_budget():
+    limiter = CallLimiter(per_min=1, per_hour=10, per_day=10, clock=lambda: 0.0)
+    client = client_returning((200, fixture("tomtom_route.json")))
+    client._limiter = limiter
+    for _ in range(2):
+        client.routes((40.0, -100.0), (40.1, -99.0), DEPART, gross_kg=30_000, alternatives=2)

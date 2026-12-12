@@ -52,6 +52,8 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_THROTTLE_RATES": {"plans": "30/hour", "places": "120/min"},
+    # Trusted proxies in front of the app; 0 means throttle on the socket address.
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
 }
 
 TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY", "")

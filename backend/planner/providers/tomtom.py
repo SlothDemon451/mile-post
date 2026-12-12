@@ -11,6 +11,8 @@ from django.core.cache import cache
 from planner.domain.geometry import LatLon
 from planner.domain.timeline import Timeline
 
+from .common import CallLimiter, ProviderError
+
 BASE_URL = "https://api.tomtom.com"
 ROUTE_CACHE_S = 30 * 60
 SEARCH_CACHE_S = 24 * 60 * 60
@@ -24,13 +26,6 @@ TRUCK_PARAMS = {
     "vehicleHeight": "4.11",
     "vehicleNumberOfAxles": "5",
 }
-
-
-class ProviderError(Exception):
-    def __init__(self, code: str, message: str):
-        super().__init__(message)
-        self.code = code
-        self.message = message
 
 
 @dataclass(frozen=True)
@@ -54,9 +49,13 @@ class RawRoute:
 
 
 class TomTomClient:
-    def __init__(self, api_key: str, http: httpx.Client | None = None):
+    def __init__(
+        self, api_key: str, http: httpx.Client | None = None, limiter: CallLimiter | None = None
+    ):
         self._key = api_key
         self._http = http or httpx.Client(timeout=20)
+        # Keeps routing inside the free tier's ~2,500 requests a day.
+        self._limiter = limiter or CallLimiter(per_min=60, per_hour=400, per_day=2000)
 
     def routes(
         self,
@@ -88,7 +87,9 @@ class TomTomClient:
             ("extendedRouteRepresentation", "travelTime"),
             ("instructionsType", "coded"),
         ]
-        data = self._get(f"/routing/1/calculateRoute/{path}/json", params, ROUTE_CACHE_S)
+        data = self._get(
+            f"/routing/1/calculateRoute/{path}/json", params, ROUTE_CACHE_S, self._limiter
+        )
         routes = data.get("routes") or []
         if not routes:
             raise ProviderError("NO_ROUTE_FOUND", "No truck route was found between those places.")
@@ -100,12 +101,20 @@ class TomTomClient:
         data = self._get(path, params, SEARCH_CACHE_S)
         return [_parse_place(result) for result in data.get("results", [])]
 
-    def _get(self, path: str, params: list[tuple[str, str]], ttl: int) -> dict:
+    def _get(
+        self,
+        path: str,
+        params: list[tuple[str, str]],
+        ttl: int,
+        limiter: CallLimiter | None = None,
+    ) -> dict:
         if not self._key:
             raise ProviderError("NOT_CONFIGURED", "Routing is not configured on the server.")
         cache_key = "tomtom:" + hashlib.sha256(json.dumps([path, params]).encode()).hexdigest()
         if (cached := cache.get(cache_key)) is not None:
             return cached
+        if limiter and not limiter.reserve(1):
+            raise ProviderError("ROUTING_BUSY", "Routing is busy right now. Try again shortly.")
 
         try:
             response = self._http.get(BASE_URL + path, params=[*params, ("key", self._key)])

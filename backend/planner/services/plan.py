@@ -15,8 +15,9 @@ from planner.domain.heatmap import FRAMES, Grid, build_grid, encode_layers
 from planner.domain.lattice import snap
 from planner.domain.ranking import RouteMetrics, recommend, route_metrics
 from planner.domain.risk import Conditions, Level, classify
+from planner.providers.common import ProviderError
 from planner.providers.openmeteo import WeatherBusy
-from planner.providers.tomtom import Place, ProviderError, RawRoute
+from planner.providers.tomtom import Place, RawRoute
 
 from .routes import find_routes
 from .timezones import resolve_departure, tz_name
@@ -170,7 +171,7 @@ def _routes_message(
             {
                 "id": r.id,
                 "label": r.label,
-                "via": " · ".join(r.raw.roads) or None,
+                "roads": list(r.raw.roads),
                 "distance_mi": round(r.raw.length_m / MILE_M, 2),
                 "duration_s": round(r.raw.duration_s),
                 "arrival_utc": _iso(departure + timedelta(seconds=r.raw.duration_s)),

@@ -2,7 +2,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 from planner.domain.geometry import LatLon, haversine_m, offset_point, overlap_fraction
-from planner.providers.tomtom import ProviderError, RawRoute
+from planner.providers.common import ProviderError
+from planner.providers.tomtom import RawRoute
 
 WANTED = 3
 DETOUR_FRACTIONS = (0.3, 0.5, 0.7)

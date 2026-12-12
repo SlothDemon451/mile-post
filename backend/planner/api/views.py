@@ -10,8 +10,9 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from planner.providers.openmeteo import CallLimiter, OpenMeteoClient
-from planner.providers.tomtom import ProviderError, TomTomClient
+from planner.providers.common import CallLimiter, ProviderError
+from planner.providers.openmeteo import OpenMeteoClient, free_tier_limiter
+from planner.providers.tomtom import TomTomClient
 from planner.services.plan import run_plan
 
 from .serializers import PlanRequestSerializer
@@ -24,7 +25,7 @@ def get_tomtom() -> TomTomClient:
 
 @cache
 def _limiter() -> CallLimiter:
-    return CallLimiter()
+    return free_tier_limiter()
 
 
 @cache

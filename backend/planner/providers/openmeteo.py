@@ -1,7 +1,4 @@
-import threading
-import time
-from collections import deque
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from datetime import UTC, datetime
 
 import httpx
@@ -10,7 +7,7 @@ from django.core.cache import cache
 from planner.domain.forecast import HourlySeries
 from planner.domain.geometry import LatLon
 
-from .tomtom import ProviderError
+from .common import CallLimiter, ProviderError
 
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 HISTORICAL_URL = "https://historical-forecast-api.open-meteo.com/v1/forecast"
@@ -33,54 +30,9 @@ class WeatherBusy(Exception):
         self.retry_after = retry_after
 
 
-class CallLimiter:
-    """Sliding-window budget kept about 10% under Open-Meteo's free limits."""
-
-    def __init__(
-        self,
-        per_min: int = 540,
-        per_hour: int = 4500,
-        per_day: int = 9000,
-        clock: Callable[[], float] = time.monotonic,
-    ):
-        self._windows = ((60, per_min), (3600, per_hour), (86400, per_day))
-        self._clock = clock
-        self._calls: deque[tuple[float, int]] = deque()
-        self._lock = threading.Lock()
-
-    def reserve(self, n: int) -> bool:
-        with self._lock:
-            now = self._clock()
-            self._expire(now)
-            if any(self._used(now, span) + n > limit for span, limit in self._windows):
-                return False
-            self._calls.append((now, n))
-            return True
-
-    def retry_after(self, n: int = 1) -> int:
-        """Seconds until a reservation of `n` calls would fit."""
-        with self._lock:
-            now = self._clock()
-            self._expire(now)
-            wait = 0.0
-            for span, limit in self._windows:
-                excess = self._used(now, span) + n - limit
-                for t, count in self._calls:
-                    if excess <= 0:
-                        break
-                    if now - t < span:
-                        excess -= count
-                        wait = max(wait, span - (now - t))
-                if excess > 0:
-                    wait = max(wait, span)
-            return max(1, round(wait))
-
-    def _used(self, now: float, span: int) -> int:
-        return sum(n for t, n in self._calls if now - t < span)
-
-    def _expire(self, now: float) -> None:
-        while self._calls and now - self._calls[0][0] >= self._windows[-1][0]:
-            self._calls.popleft()
+def free_tier_limiter() -> CallLimiter:
+    """About 10% under the free limits of 600 a minute, 5,000 an hour and 10,000 a day."""
+    return CallLimiter(per_min=540, per_hour=4500, per_day=9000)
 
 
 class OpenMeteoClient:

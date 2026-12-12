@@ -6,8 +6,8 @@ from pathlib import Path
 import httpx
 import pytest
 
-from planner.providers.openmeteo import CallLimiter, OpenMeteoClient, WeatherBusy
-from planner.providers.tomtom import ProviderError
+from planner.providers.common import CallLimiter, ProviderError
+from planner.providers.openmeteo import OpenMeteoClient, WeatherBusy, free_tier_limiter
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "openmeteo_multi.json").read_text())
 POINTS = [(41.80, -107.25), (39.75, -104.95)]
@@ -30,7 +30,7 @@ def client(body=FIXTURE, status=200, limiter=None, seen=None):
         return httpx.Response(status, json=body)
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
-    return OpenMeteoClient(http, limiter or CallLimiter())
+    return OpenMeteoClient(http, limiter or free_tier_limiter())
 
 
 def test_parses_series_and_adds_showers_to_rain():
