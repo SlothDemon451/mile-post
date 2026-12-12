@@ -6,6 +6,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from planner.providers import openmeteo
 from planner.providers.common import CallLimiter, ProviderError
 from planner.providers.openmeteo import OpenMeteoClient, WeatherBusy, free_tier_limiter
 
@@ -23,14 +24,14 @@ class Clock:
         return self.now
 
 
-def client(body=FIXTURE, status=200, limiter=None, seen=None):
+def client(body=FIXTURE, status=200, limiter=None, seen=None, historical=False):
     def handler(request):
         if seen is not None:
             seen.append(request)
         return httpx.Response(status, json=body)
 
     http = httpx.Client(transport=httpx.MockTransport(handler))
-    return OpenMeteoClient(http, limiter or free_tier_limiter())
+    return OpenMeteoClient(http, limiter or free_tier_limiter(), historical=historical)
 
 
 def test_parses_series_and_adds_showers_to_rain():
@@ -111,3 +112,17 @@ def test_retry_after_waits_until_the_request_fits():
     assert limiter.retry_after(5) == 3500
     assert limiter.retry_after(7) == 3600
     assert limiter.retry_after(2) == 1
+
+
+def test_archived_weather_is_kept_longer_than_forecasts(monkeypatch):
+    timeouts = []
+    store = openmeteo.cache.set_many
+
+    def spy(data, timeout):
+        timeouts.append(timeout)
+        store(data, timeout)
+
+    monkeypatch.setattr(openmeteo.cache, "set_many", spy)
+    client().fetch(POINTS, START, END)
+    client(historical=True).fetch(POINTS, START, END)
+    assert timeouts == [30 * 60, 7 * 24 * 3600]

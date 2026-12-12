@@ -14,6 +14,7 @@ from planner.providers.common import CallLimiter, ProviderError
 from planner.providers.openmeteo import OpenMeteoClient, free_tier_limiter
 from planner.providers.tomtom import TomTomClient
 from planner.services.plan import run_plan
+from planner.services.scenarios import SCENARIOS
 
 from .serializers import PlanRequestSerializer
 
@@ -77,4 +78,4 @@ class PlacesView(APIView):
 
 @api_view(["GET"])
 def scenarios(request):
-    return Response([])
+    return Response(SCENARIOS)

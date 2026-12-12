@@ -3,6 +3,7 @@ import { MapStatus } from './components/MapStatus'
 import { Notices } from './components/Notices'
 import { Recommendation } from './components/Recommendation'
 import { RouteCards } from './components/RouteCards'
+import { StormPicker } from './components/StormPicker'
 import { TimeBar } from './components/TimeBar'
 import { TripForm } from './components/TripForm'
 import { MapView } from './map/MapView'
@@ -24,6 +25,7 @@ export default function App() {
           <Recommendation />
           <RouteCards />
           <CheckpointList />
+          <StormPicker />
         </div>
       </aside>
       <main className="relative h-[52vh] shrink-0 md:h-full md:flex-1">

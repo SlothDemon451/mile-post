@@ -21,6 +21,8 @@ EXPECTED_UNITS = {
 }
 BATCH = 1000
 CACHE_S = 30 * 60
+# Archived forecasts never change.
+ARCHIVE_CACHE_S = 7 * 24 * 3600
 HOUR_FMT = "%Y-%m-%dT%H:%M"
 
 
@@ -41,6 +43,7 @@ class OpenMeteoClient:
         self._limiter = limiter
         self._url = HISTORICAL_URL if historical else FORECAST_URL
         self._historical = historical
+        self._cache_s = ARCHIVE_CACHE_S if historical else CACHE_S
 
     def fetch(
         self, points: Sequence[LatLon], start: datetime, end: datetime
@@ -58,7 +61,7 @@ class OpenMeteoClient:
         for i in range(0, len(missing), BATCH):
             batch = missing[i : i + BATCH]
             fetched = self._request(batch, start, end)
-            cache.set_many({keys[p]: s for p, s in fetched.items()}, CACHE_S)
+            cache.set_many({keys[p]: s for p, s in fetched.items()}, self._cache_s)
             result.update(fetched)
         return result
 

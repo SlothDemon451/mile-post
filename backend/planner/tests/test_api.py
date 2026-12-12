@@ -5,6 +5,7 @@ import pytest
 from django.utils import timezone
 
 from planner.api import views
+from planner.api.serializers import PlanRequestSerializer
 from planner.providers.fakes import FakeTomTom, FakeWeather
 
 from .helpers import CHICAGO, DENVER, calm, raw_route, straight
@@ -108,7 +109,13 @@ def test_places_needs_three_characters(client, fakes):
     assert client.get("/api/places", {"q": "de"}).status_code == 400
 
 
-def test_scenarios(client):
+def test_scenarios_are_valid_replay_requests(client):
     response = client.get("/api/scenarios")
     assert response.status_code == 200
-    assert isinstance(response.json(), list)
+    scenarios = response.json()
+    assert [s["id"] for s in scenarios] == ["wyoming-wind", "lake-effect-snow", "hurricane-milton"]
+    for scenario in scenarios:
+        assert scenario["title"] and scenario["summary"]
+        serializer = PlanRequestSerializer(data=scenario["request"])
+        assert serializer.is_valid(), serializer.errors
+        assert serializer.plan_input().mode == "replay"
