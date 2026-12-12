@@ -3,6 +3,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from urllib.parse import quote
 
 import httpx
 from django.core.cache import cache
@@ -90,7 +91,8 @@ class TomTomClient:
 
     def search(self, query: str) -> list[Place]:
         params = [("typeahead", "true"), ("countrySet", "US"), ("limit", "6")]
-        data = self._get(f"/search/2/search/{query}.json", params, SEARCH_CACHE_S)
+        path = f"/search/2/search/{quote(query, safe='')}.json"
+        data = self._get(path, params, SEARCH_CACHE_S)
         return [_parse_place(result) for result in data.get("results", [])]
 
     def _get(self, path: str, params: list[tuple[str, str]], ttl: int) -> dict:

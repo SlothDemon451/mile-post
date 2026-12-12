@@ -88,3 +88,12 @@ def test_search_returns_places():
     ]
     assert seen[0].url.params["countrySet"] == "US"
     assert seen[0].url.params["typeahead"] == "true"
+
+
+def test_search_query_stays_one_path_segment():
+    seen = []
+    client_returning((200, {"results": []}), seen=seen).search("../../routing/x?key=y #1")
+    assert seen[0].url.raw_path.startswith(
+        b"/search/2/search/..%2F..%2Frouting%2Fx%3Fkey%3Dy%20%231.json"
+    )
+    assert seen[0].url.params["key"] == "test-key"
