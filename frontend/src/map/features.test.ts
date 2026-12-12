@@ -61,7 +61,7 @@ describe('routeFeatures', () => {
   it('splits the route into one stretch per checkpoint, coloured by its level', () => {
     const { features } = routeFeatures(geometries, assessment, null)
     expect(features.map((f) => f.properties.level)).toEqual([2, -1])
-    expect(features[0].properties).toMatchObject({ selected: false, recommended: true })
+    expect(features[0].properties).toMatchObject({ selected: false })
     expect(features[0].geometry.coordinates[0]).toEqual(line[0])
     expect(features[1].geometry.coordinates.at(-1)).toEqual(line[2])
   })

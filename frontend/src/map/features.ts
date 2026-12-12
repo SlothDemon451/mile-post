@@ -4,7 +4,7 @@ import { cumulative, decodePolyline, distanceAtSeconds, type LonLat, pointAt, sl
 
 export type RouteGeometry = { route: Route; line: LonLat[]; cum: number[] }
 
-type RouteProps = { routeId: string; selected: boolean; recommended: boolean; level: number }
+type RouteProps = { routeId: string; selected: boolean; level: number }
 type CheckpointProps = { index: number; level: number }
 type TruckProps = { routeId: string; selected: boolean }
 
@@ -14,7 +14,7 @@ export function routeGeometry(route: Route): RouteGeometry {
 }
 
 const PENDING = -2
-const UNKNOWN = -1
+const UNKNOWN_LEVEL = -1
 
 /** One line per checkpoint stretch, so each stretch can take its own risk colour. */
 export function routeFeatures(
@@ -22,11 +22,10 @@ export function routeFeatures(
   assessment: AssessmentMsg | null,
   selected: string | null,
 ): FeatureCollection<LineString, RouteProps> {
-  const recommended = assessment?.recommendation.route_id
   return {
     type: 'FeatureCollection',
     features: geometries.flatMap(({ route, line, cum }) => {
-      const props = { routeId: route.id, selected: route.id === selected, recommended: route.id === recommended }
+      const props = { routeId: route.id, selected: route.id === selected }
       const checkpoints = assessment?.routes.find((r) => r.id === route.id)?.checkpoints
       if (!checkpoints) {
         return [{ type: 'Feature' as const, properties: { ...props, level: PENDING }, geometry: { type: 'LineString' as const, coordinates: line } }]
@@ -34,7 +33,7 @@ export function routeFeatures(
       const scale = cum.at(-1)! / route.distance_mi
       return checkpoints.map((c) => ({
         type: 'Feature' as const,
-        properties: { ...props, level: c.level ?? UNKNOWN },
+        properties: { ...props, level: c.level ?? UNKNOWN_LEVEL },
         geometry: {
           type: 'LineString' as const,
           coordinates: sliceLine(line, cum, c.stretch_mi[0] * scale, c.stretch_mi[1] * scale),
@@ -54,7 +53,7 @@ export function checkpointFeatures(
     features: (route?.checkpoints ?? []).map((c, index) => ({
       type: 'Feature',
       id: index,
-      properties: { index, level: c.level ?? UNKNOWN },
+      properties: { index, level: c.level ?? UNKNOWN_LEVEL },
       geometry: { type: 'Point', coordinates: [c.lon, c.lat] },
     })),
   }

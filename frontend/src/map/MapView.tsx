@@ -10,7 +10,7 @@ import {
   Popup,
 } from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { formatClock, formatRate } from '../lib/format'
+import { formatClock, formatRate, formatWind } from '../lib/format'
 import { describeFactors, LEVELS, levelInfo, UNKNOWN } from '../lib/levels'
 import { clock } from '../state/clock'
 import { useStore } from '../state/store'
@@ -129,7 +129,7 @@ function popupContent(lines: string[]) {
 
 export function MapView() {
   const container = useRef<HTMLDivElement>(null)
-  const heatmapLayer = useRef(new HeatmapLayer())
+  const [heatmapLayer] = useState(() => new HeatmapLayer())
   const [map, setMap] = useState<MapLibreMap | null>(null)
 
   const routes = useStore((s) => s.routes)
@@ -156,11 +156,11 @@ export function MapView() {
     m.addControl(new AttributionControl({ compact: true }), 'top-left')
     m.touchZoomRotate.disableRotation()
     m.on('load', () => {
-      addLayers(m, heatmapLayer.current)
+      addLayers(m, heatmapLayer)
       setMap(m)
     })
     return () => m.remove()
-  }, [])
+  }, [heatmapLayer])
 
   useEffect(() => {
     if (!map) return
@@ -195,7 +195,7 @@ export function MapView() {
       const weather =
         c.wind_mph === null
           ? 'No forecast for this time'
-          : `Wind ${Math.round(c.wind_mph)} mph${c.gust_mph === null ? '' : ` (gusts ${Math.round(c.gust_mph)})`}, rain ${formatRate(c.rain_in_hr ?? 0)}, snow ${formatRate(c.snow_in_hr ?? 0)} in/hr`
+          : `Wind ${formatWind(c.wind_mph)} mph${c.gust_mph === null ? '' : ` (gusts ${formatWind(c.gust_mph)})`}, rain ${formatRate(c.rain_in_hr ?? 0)}, snow ${formatRate(c.snow_in_hr ?? 0)} in/hr`
       const why = c.level ? describeFactors(c.factors) : ''
       new Popup({ closeButton: false, maxWidth: '260px' })
         .setLngLat([c.lon, c.lat])
@@ -233,18 +233,18 @@ export function MapView() {
   }, [map, hovered, selectedId])
 
   useEffect(() => {
-    heatmapLayer.current.setData(heatmap, layer)
-  }, [heatmap, layer])
+    heatmapLayer.setData(heatmap, layer)
+  }, [heatmapLayer, heatmap, layer])
 
   useEffect(() => {
     if (!map) return
     const update = (hour: number) => {
-      heatmapLayer.current.setHour(hour)
+      heatmapLayer.setHour(hour)
       setData(map, 'trucks', geometries.length ? truckFeatures(geometries, hour, selectedId) : EMPTY)
     }
     update(clock.get())
     return clock.subscribe(update)
-  }, [map, geometries, selectedId])
+  }, [heatmapLayer, map, geometries, selectedId])
 
   return (
     <div className="absolute inset-0" role="region" aria-label="Map of routes and weather">
