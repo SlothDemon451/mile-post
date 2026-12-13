@@ -27,9 +27,40 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-shield);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-shield);
+    outline-offset: 2px;
+  }
+}
+
+/* A trip-card row while you edit it: a light tint and a short bar on its left edge. */
+@layer components {
+  .field-row {
+    position: relative;
+    transition: background-color 120ms;
+  }
+  .field-row::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--color-ink);
+    opacity: 0;
+    transition: opacity 120ms;
+    pointer-events: none;
+  }
+  .field-row:focus-within,
+  .field-row[aria-expanded='true'] {
+    background: #f4f6f9;
+  }
+  .field-row:focus-within::before,
+  .field-row[aria-expanded='true']::before {
+    opacity: 1;
+  }
 }
 
 /* Thin scrollbars that only darken when used. */

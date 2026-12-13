@@ -80,7 +80,7 @@ export function DepartureField({ value, onChange, timeZone, invalid, describedBy
           setMonth(toDate(day))
           setOpen(!open)
         }}
-        className="block w-full px-3.5 py-2.5 text-left focus-visible:shadow-[inset_0_0_0_2px_var(--color-ink)] focus-visible:outline-none"
+        className="field-row block w-full px-3.5 py-2.5 text-left focus-visible:outline-none"
       >
         <span id={`${id}-label`} className="block text-xs font-semibold text-muted">
           Departure

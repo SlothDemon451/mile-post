@@ -5,7 +5,7 @@ import { DepartureField } from './DepartureField'
 import { PlaceInput } from './PlaceInput'
 
 const SPACINGS: Spacing[] = [10, 25, 50]
-const ROW = 'relative px-3.5 py-2.5 focus-within:shadow-[inset_0_0_0_2px_var(--color-ink)]'
+const ROW = 'field-row px-3.5 py-2.5'
 
 export function TripForm() {
   const form = useStore((s) => s.form)
