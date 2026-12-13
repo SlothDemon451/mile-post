@@ -17,8 +17,10 @@ class Timeline:
     ) -> "Timeline":
         by_distance = {0.0: 0.0}
         for distance, seconds in marks:
-            if 0 < distance < total_m:
-                by_distance[float(distance)] = float(seconds)
+            # Centimetres are plenty, and marks a hair apart would make interpolation overflow.
+            d = round(float(distance), 2)
+            if 0 < d < total_m:
+                by_distance[d] = float(seconds)
         by_distance[float(total_m)] = float(total_s)
 
         distances = sorted(by_distance)

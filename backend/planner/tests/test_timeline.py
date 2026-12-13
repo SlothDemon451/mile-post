@@ -24,6 +24,11 @@ def test_ignores_out_of_order_and_duplicate_marks():
     assert all(a <= b for a, b in pairwise(t.seconds))
 
 
+def test_marks_a_hair_apart_do_not_break_interpolation():
+    t = Timeline.from_marks([(2.2e-309, 1.0)], total_m=10_000, total_s=1_000)
+    assert t.seconds_at(2.2e-313) <= t.seconds_at(1.0)
+
+
 marks = st.lists(st.tuples(st.floats(0, 10_000), st.floats(0, 1_000)), max_size=20)
 
 
