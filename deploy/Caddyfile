@@ -1,0 +1,7 @@
+{$SITE_HOST} {
+	encode zstd gzip
+	# Plans stream one line at a time; pass each line on as soon as it arrives.
+	reverse_proxy app:8000 {
+		flush_interval -1
+	}
+}
