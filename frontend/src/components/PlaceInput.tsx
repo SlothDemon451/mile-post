@@ -75,8 +75,8 @@ export function PlaceInput({ label, value, onChange, errors }: Props) {
     state === 'loading' ? 'Searching…' : state === 'empty' ? 'No US places match.' : 'Search is unavailable right now.'
 
   return (
-    <div className="relative">
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold">
+    <div>
+      <label htmlFor={id} className="block text-xs font-semibold text-muted">
         {label}
       </label>
       <input
@@ -98,13 +98,13 @@ export function PlaceInput({ label, value, onChange, errors }: Props) {
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
-        className="w-full rounded-md border border-rule bg-white px-3 py-2 text-[15px] placeholder:text-muted/70 focus:border-ink"
+        className="mt-0.5 w-full truncate bg-transparent text-base font-semibold placeholder:font-normal placeholder:text-faint focus:outline-none"
       />
       {showList && (
         <ul
           id={listId}
           role="listbox"
-          className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border border-rule bg-white py-1 shadow-lg"
+          className="absolute inset-x-2 top-full z-30 mt-1 max-h-64 overflow-auto rounded-xl border border-rule bg-white p-1 shadow-[0_18px_40px_-16px_rgb(16_24_32/0.35)]"
         >
           {results.length > 0
             ? results.map((place, i) => (
@@ -118,12 +118,16 @@ export function PlaceInput({ label, value, onChange, errors }: Props) {
                     choose(place)
                   }}
                   onMouseEnter={() => setActive(i)}
-                  className={`cursor-pointer px-3 py-2 text-sm ${i === active ? 'bg-wash' : ''}`}
+                  className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm ${i === active ? 'bg-wash' : ''}`}
                 >
+                  <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0 text-faint" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+                    <path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0c0 3.6 4.5 7.8 4.5 7.8Z" />
+                    <circle cx="8" cy="6.7" r="1.6" />
+                  </svg>
                   {place.label}
                 </li>
               ))
-            : state !== 'idle' && <li className="px-3 py-2 text-sm text-muted">{hint}</li>}
+            : state !== 'idle' && <li className="px-2.5 py-2 text-sm text-muted">{hint}</li>}
         </ul>
       )}
       {errors?.map((e) => (

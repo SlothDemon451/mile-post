@@ -2,7 +2,8 @@ import { formatClock, formatRate, formatWind } from '../lib/format'
 import { describeFactors, levelInfo } from '../lib/levels'
 import { useStore } from '../state/store'
 
-const dash = <span className="text-muted">–</span>
+const dash = <span className="text-faint">–</span>
+const CELL = 'px-2 py-2 first:pl-3.5 last:pr-3.5'
 
 function Passes({ eta, tz }: { eta: string; tz: string }) {
   const text = formatClock(eta, tz)
@@ -27,19 +28,19 @@ export function CheckpointList() {
 
   return (
     <section>
-      <h3 className="mb-2 font-semibold">
+      <h2 className="mb-2 text-[13px] font-bold text-muted">
         Checkpoints on {label}, every {routes.spacing_mi} miles
-      </h3>
-      <div className="overflow-x-auto rounded-lg border border-rule">
-        <table className="w-full text-sm">
-          <thead className="bg-wash text-left text-xs text-muted">
+      </h2>
+      <div className="overflow-x-auto rounded-xl border border-rule bg-white">
+        <table className="w-full text-[13px]">
+          <thead className="border-b border-rule bg-[#fafbfc] text-left text-xs text-muted">
             <tr>
-              <th className="px-1.5 py-1.5 font-semibold">Mile</th>
-              <th className="px-1.5 py-1.5 font-semibold">Truck passes</th>
-              <th className="px-1.5 py-1.5 text-right font-semibold">Wind</th>
-              <th className="px-1.5 py-1.5 text-right font-semibold">Rain</th>
-              <th className="px-1.5 py-1.5 text-right font-semibold">Snow</th>
-              <th className="px-1.5 py-1.5 font-semibold">Risk</th>
+              <th className={`${CELL} font-semibold`}>Mile</th>
+              <th className={`${CELL} font-semibold`}>Truck passes</th>
+              <th className={`${CELL} text-right font-semibold`}>Wind</th>
+              <th className={`${CELL} text-right font-semibold`}>Rain</th>
+              <th className={`${CELL} text-right font-semibold`}>Snow</th>
+              <th className={`${CELL} font-semibold`}>Risk</th>
             </tr>
           </thead>
           <tbody onMouseLeave={() => hover(null)}>
@@ -49,25 +50,25 @@ export function CheckpointList() {
                 <tr
                   key={c.mile}
                   onMouseEnter={() => hover({ routeId: route.id, index })}
-                  className="border-t border-rule hover:bg-wash"
+                  className="align-top not-first:border-t not-first:border-[#eef1f4] hover:bg-wash/70"
                 >
-                  <td className="px-1.5 py-1.5">{Math.round(c.mile)}</td>
-                  <td className="px-1.5 py-1.5 whitespace-nowrap">
+                  <td className={`${CELL} font-bold`}>{Math.round(c.mile)}</td>
+                  <td className={`${CELL} whitespace-nowrap`}>
                     <Passes eta={c.eta_utc} tz={c.tz} />
                   </td>
-                  <td className="px-1.5 py-1.5 text-right whitespace-nowrap">
+                  <td className={`${CELL} text-right whitespace-nowrap`}>
                     {c.wind_mph === null ? dash : `${formatWind(c.wind_mph)} mph`}
                     {c.gust_mph !== null && <span className="block text-xs text-muted">gusts {formatWind(c.gust_mph)}</span>}
                   </td>
-                  <td className="px-1.5 py-1.5 text-right">{c.rain_in_hr === null ? dash : formatRate(c.rain_in_hr)}</td>
-                  <td className="px-1.5 py-1.5 text-right">{c.snow_in_hr === null ? dash : formatRate(c.snow_in_hr)}</td>
-                  <td className="px-1.5 py-1.5">
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: level.color }} />
+                  <td className={`${CELL} text-right`}>{c.rain_in_hr === null ? dash : formatRate(c.rain_in_hr)}</td>
+                  <td className={`${CELL} text-right`}>{c.snow_in_hr === null ? dash : formatRate(c.snow_in_hr)}</td>
+                  <td className={`${CELL} min-w-[6rem]`}>
+                    <span className="inline-flex items-center gap-1.5 font-bold whitespace-nowrap">
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: level.color }} />
                       {level.name}
                     </span>
                     {c.factors.length > 0 && c.level !== 0 && (
-                      <span className="block text-xs text-muted">{describeFactors(c.factors)}</span>
+                      <span className="block text-xs leading-snug text-muted">{describeFactors(c.factors)}</span>
                     )}
                   </td>
                 </tr>
@@ -76,7 +77,7 @@ export function CheckpointList() {
           </tbody>
         </table>
       </div>
-      <p className="mt-1.5 text-xs text-muted">Rain and snow in inches per hour. Times are local to each checkpoint.</p>
+      <p className="mt-1.5 px-0.5 text-xs text-muted">Rain and snow in inches per hour. Times are local to each checkpoint.</p>
     </section>
   )
 }

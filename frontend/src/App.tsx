@@ -8,16 +8,33 @@ import { TimeBar } from './components/TimeBar'
 import { TripForm } from './components/TripForm'
 import { MapView } from './map/MapView'
 
+function Mark() {
+  return (
+    <svg viewBox="0 0 26 40" className="h-10 w-[26px] shrink-0" aria-hidden>
+      <rect width="26" height="40" rx="4" fill="var(--color-sign)" />
+      <rect x="2.5" y="2.5" width="21" height="35" rx="2.5" fill="none" stroke="#fff" strokeWidth="1.5" />
+      <text x="13" y="17" fill="#fff" fontSize="7" fontWeight="800" textAnchor="middle">
+        MILE
+      </text>
+      <text x="13" y="30" fill="#fff" fontSize="12" fontWeight="800" textAnchor="middle">
+        48
+      </text>
+    </svg>
+  )
+}
+
 export default function App() {
   return (
     <div className="flex h-full flex-col-reverse md:flex-row">
-      <aside className="min-h-0 flex-1 overflow-y-auto border-rule bg-white md:w-[420px] md:flex-none md:border-r">
-        <div className="space-y-5 p-5">
+      <aside className="min-h-0 flex-1 overflow-y-auto bg-wash md:w-[420px] md:flex-none md:border-r md:border-rule lg:w-[480px]">
+        <div className="space-y-5 px-5 pt-5 pb-8">
           <header className="flex items-center gap-3">
-            <img src="/favicon.svg" alt="" className="h-10 w-10" />
+            <Mark />
             <div>
-              <h1 className="text-xl leading-tight font-extrabold">Milepost</h1>
-              <p className="text-sm text-muted">Compare truck routes by the weather each one will drive through.</p>
+              <h1 className="text-[22px] leading-none font-extrabold tracking-[-0.01em]">Milepost</h1>
+              <p className="mt-1 text-[13px] leading-snug text-muted">
+                Compare truck routes by the weather each one drives through.
+              </p>
             </div>
           </header>
           <TripForm />
@@ -28,7 +45,7 @@ export default function App() {
           <StormPicker />
         </div>
       </aside>
-      <main className="relative h-[52vh] shrink-0 md:h-full md:flex-1">
+      <main className="relative h-[58vh] shrink-0 md:h-full md:flex-1">
         <MapView />
         <MapStatus />
         <TimeBar />

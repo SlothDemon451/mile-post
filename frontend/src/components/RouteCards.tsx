@@ -1,8 +1,14 @@
 import { formatClock, formatDuration, formatMiles } from '../lib/format'
-import { levelInfo } from '../lib/levels'
+import { LEVELS, UNKNOWN } from '../lib/levels'
 import { useStore } from '../state/store'
 import { RiskStrip } from './RiskStrip'
 import { Shield } from './Shield'
+
+const SHOWN = [
+  { key: 'no_travel', color: LEVELS[4].color, name: 'No Travel' },
+  { key: 'severe', color: LEVELS[3].color, name: 'Severe' },
+  { key: 'high', color: LEVELS[2].color, name: 'High' },
+] as const
 
 export function RouteCards() {
   const routes = useStore((s) => s.routes)
@@ -14,70 +20,70 @@ export function RouteCards() {
   const recommended = assessment?.recommendation.route_id
 
   return (
-    <div className="space-y-2" role="radiogroup" aria-label="Routes">
-      {routes.routes.map((route) => {
-        const assessed = assessment?.routes.find((r) => r.id === route.id)
-        const metrics = assessed?.metrics
-        const arrivalTz = assessed?.checkpoints.at(-1)?.tz ?? routes.origin_tz
-        const isSelected = route.id === selected
-        const worst = metrics ? levelInfo(metrics.worst_level) : null
+    <section>
+      <h2 className="mb-2 text-[13px] font-bold text-muted">Routes</h2>
+      <div className="overflow-hidden rounded-xl border border-rule bg-white" role="radiogroup" aria-label="Routes">
+        {routes.routes.map((route) => {
+          const assessed = assessment?.routes.find((r) => r.id === route.id)
+          const metrics = assessed?.metrics
+          const arrivalTz = assessed?.checkpoints.at(-1)?.tz ?? routes.origin_tz
+          const isSelected = route.id === selected
+          const isRecommended = route.id === recommended
+          const risky = metrics ? SHOWN.filter((s) => metrics.miles_by_level[s.key] > 0) : []
 
-        return (
-          <button
-            key={route.id}
-            type="button"
-            role="radio"
-            aria-checked={isSelected}
-            onClick={() => select(route.id)}
-            className={`block w-full rounded-lg border bg-white p-3 text-left transition-colors ${
-              isSelected ? 'border-ink ring-1 ring-ink' : 'border-rule hover:border-muted'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2">
+          return (
+            <button
+              key={route.id}
+              type="button"
+              role="radio"
+              aria-checked={isSelected}
+              onClick={() => select(route.id)}
+              className={`block w-full border-rule py-3 pr-3.5 pl-4 text-left transition-colors not-first:border-t focus-visible:-outline-offset-2 ${
+                isSelected ? 'bg-[#fbfcfd] shadow-[inset_3px_0_0_var(--color-ink)]' : 'hover:bg-wash/60'
+              }`}
+            >
               <div className="flex items-center gap-2">
-                <span className="text-lg font-extrabold">{route.label}</span>
-                {route.roads.map((road) => (
-                  <Shield key={road} road={road} />
-                ))}
-              </div>
-              {route.id === recommended && (
-                <span className="rounded bg-sign px-1.5 py-0.5 text-xs font-semibold text-white">Recommended</span>
-              )}
-            </div>
-            <dl className="mt-1.5 grid grid-cols-3 gap-2 text-sm">
-              <div>
-                <dt className="text-xs text-muted">Distance</dt>
-                <dd className="font-semibold">{formatMiles(route.distance_mi)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Drive time</dt>
-                <dd className="font-semibold">{formatDuration(route.duration_s)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted">Arrives</dt>
-                <dd className="font-semibold">{formatClock(route.arrival_utc, arrivalTz)}</dd>
-              </div>
-            </dl>
-            <div className="mt-3">
-              <RiskStrip route={route} checkpoints={assessed?.checkpoints} />
-            </div>
-            {metrics && worst && (
-              <p className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-sm">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: worst.color }} />
-                  Worst: {worst.name}
+                <span
+                  className={`grid h-6 w-6 shrink-0 place-items-center rounded-full pt-px text-[13px] font-extrabold text-white ${
+                    isRecommended ? 'bg-sign' : isSelected ? 'bg-ink' : 'bg-muted'
+                  }`}
+                >
+                  {route.id}
                 </span>
-                {metrics.miles_by_level.no_travel > 0 && (
-                  <span>No Travel {formatMiles(metrics.miles_by_level.no_travel)}</span>
-                )}
-                <span>Severe {formatMiles(metrics.miles_by_level.severe)}</span>
-                <span>High {formatMiles(metrics.miles_by_level.high)}</span>
-                {metrics.unknown_miles > 0 && <span>Unknown {formatMiles(metrics.unknown_miles)}</span>}
+                {route.roads.map((road) => (
+                  <Shield key={road} road={road} size={26} />
+                ))}
+                <span className="ml-auto text-right">
+                  <span className="block text-[17px] leading-none font-extrabold">{formatDuration(route.duration_s)}</span>
+                  {isRecommended && <span className="mt-1 block text-xs font-bold text-sign">Recommended</span>}
+                </span>
+              </div>
+              <p className="mt-1 ml-8 text-[13px] text-muted">
+                {formatMiles(route.distance_mi)}, arrives {formatClock(route.arrival_utc, arrivalTz)}
               </p>
-            )}
-          </button>
-        )
-      })}
-    </div>
+              <div className="mt-2.5 ml-8">
+                <RiskStrip route={route} checkpoints={assessed?.checkpoints} />
+              </div>
+              <p className="mt-2 ml-8 flex flex-wrap gap-x-3.5 gap-y-1 text-[13px] font-semibold">
+                {!metrics && <span className="font-normal text-muted">Checking the weather…</span>}
+                {metrics && risky.length === 0 && <span className="text-sign">No high-risk miles</span>}
+                {risky.map((s) => (
+                  <span key={s.key} className="inline-flex items-center gap-1.5">
+                    <i className="h-2 w-2 rounded-[2px]" style={{ background: s.color }} />
+                    {s.name} {formatMiles(metrics!.miles_by_level[s.key])}
+                  </span>
+                ))}
+                {metrics && metrics.unknown_miles > 0 && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <i className="h-2 w-2 rounded-[2px]" style={{ background: UNKNOWN.color }} />
+                    No forecast {formatMiles(metrics.unknown_miles)}
+                  </span>
+                )}
+              </p>
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }

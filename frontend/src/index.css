@@ -3,10 +3,13 @@
 @theme {
   --font-sans: 'Overpass', ui-sans-serif, system-ui, sans-serif;
   --color-ink: #1c2733;
+  --color-night: #263241;
   --color-muted: #5b6773;
-  --color-rule: #d9dee3;
-  --color-wash: #f3f5f7;
+  --color-faint: #8a96a5;
+  --color-rule: #e1e5ea;
+  --color-wash: #f5f6f8;
   --color-sign: #0b6e4f;
+  --color-sign-dark: #08563e;
   --color-stop: #b3261e;
   --color-shield: #1f4e9c;
   --color-shield-red: #c8102e;
@@ -29,46 +32,97 @@ body {
   outline-offset: 2px;
 }
 
+/* Thin scrollbars that only darken when used. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c5ccd5 transparent;
+  }
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: #c5ccd5 padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #9aa5b2;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .maplibregl-popup-content {
   font-family: var(--font-sans);
   color: var(--color-ink);
   padding: 10px 12px;
-  border-radius: 6px;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px -12px rgb(16 24 32 / 0.35), 0 0 0 1px rgb(16 24 32 / 0.06);
+}
+.maplibregl-ctrl-group:not(:empty) {
+  border-radius: 10px;
+  box-shadow: 0 4px 14px -6px rgb(16 24 32 / 0.3), 0 0 0 1px rgb(16 24 32 / 0.08);
+}
+.maplibregl-ctrl-attrib {
+  font-family: var(--font-sans);
 }
 
-input[type='range'].time-slider {
-  appearance: none;
-  height: 28px;
-  background: transparent;
-  cursor: pointer;
+.departure-calendar {
+  --rdp-accent-color: var(--color-ink);
+  --rdp-accent-background-color: var(--color-wash);
+  --rdp-day-height: 36px;
+  --rdp-day-width: 36px;
+  --rdp-day_button-height: 34px;
+  --rdp-day_button-width: 34px;
+  --rdp-day_button-border-radius: 8px;
+  --rdp-selected-border: 0;
+  --rdp-today-color: var(--color-sign);
+  --rdp-disabled-opacity: 0.3;
+  --rdp-nav-height: 2.25rem;
+  --rdp-nav_button-height: 2rem;
+  --rdp-nav_button-width: 2rem;
+  --rdp-weekday-opacity: 1;
+  font-size: 14px;
 }
-input[type='range'].time-slider::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-rule);
+.departure-calendar .rdp-caption_label {
+  font-size: 15px;
+  font-weight: 700;
 }
-input[type='range'].time-slider::-moz-range-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--color-rule);
+.departure-calendar .rdp-weekday {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-muted);
 }
-input[type='range'].time-slider::-webkit-slider-thumb {
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  margin-top: -7px;
-  border-radius: 50%;
-  background: var(--color-ink);
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 1px var(--color-ink);
-}
-input[type='range'].time-slider::-moz-range-thumb {
+.departure-calendar .rdp-chevron {
+  fill: var(--color-ink);
   width: 14px;
   height: 14px;
-  border-radius: 50%;
+}
+.departure-calendar .rdp-button_previous,
+.departure-calendar .rdp-button_next {
+  border-radius: 8px;
+}
+.departure-calendar .rdp-button_previous:hover,
+.departure-calendar .rdp-button_next:hover,
+.departure-calendar .rdp-day:not(.rdp-disabled, .rdp-selected) .rdp-day_button:hover {
+  background: var(--color-wash);
+}
+.departure-calendar .rdp-today:not(.rdp-selected) {
+  font-weight: 800;
+}
+.departure-calendar .rdp-selected {
+  font-size: inherit;
+  font-weight: 700;
+}
+.departure-calendar .rdp-selected .rdp-day_button {
   background: var(--color-ink);
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 1px var(--color-ink);
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {

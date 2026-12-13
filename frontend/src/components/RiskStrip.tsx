@@ -32,7 +32,7 @@ export function RiskStrip({ route, checkpoints }: Props) {
 
   return (
     <div className="relative" role="img" aria-label={`Risk along ${route.label}: ${summary}`}>
-      <div className="flex h-2.5 overflow-hidden rounded-sm bg-wash">
+      <div className="flex h-2 overflow-hidden rounded-full bg-rule">
         {checkpoints?.map((c) => (
           <div
             key={c.mile}
@@ -42,11 +42,11 @@ export function RiskStrip({ route, checkpoints }: Props) {
             }}
           />
         ))}
-        {!checkpoints && <div className="h-full w-full animate-pulse bg-rule" />}
+        {!checkpoints && <div className="h-full w-full animate-pulse bg-faint/40" />}
       </div>
       <div
         ref={marker}
-        className="pointer-events-none absolute -top-1 h-[18px] w-[3px] -translate-x-1/2 rounded-full bg-ink ring-2 ring-white"
+        className="pointer-events-none absolute -top-1 h-4 w-1 -translate-x-1/2 rounded-full bg-ink ring-2 ring-white"
         style={{ left: '0%' }}
       />
     </div>
