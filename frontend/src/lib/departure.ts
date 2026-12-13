@@ -36,6 +36,14 @@ export function calendarLimits(timeZone?: string, now = new Date()) {
   }
 }
 
+/** For each month of `year`, whether any of its days falls between `first` and `last` ("YYYY-MM-DD"). */
+export function openMonths(year: number, first: string, last: string) {
+  return Array.from({ length: 12 }, (_, m) => {
+    const prefix = `${year}-${String(m + 1).padStart(2, '0')}`
+    return `${prefix}-01` <= last && `${prefix}-31` >= first
+  })
+}
+
 const timeLabel = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' })
 
 /** Every quarter hour of the day, as "HH:mm" values with "8:15 AM" labels. */

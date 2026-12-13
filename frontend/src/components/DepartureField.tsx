@@ -1,7 +1,8 @@
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
+import { createContext, type HTMLAttributes, type KeyboardEvent, useContext, useEffect, useId, useRef, useState } from 'react'
 import { DayPicker } from 'react-day-picker'
 import { calendarLimits, nextHourAt, timeOptions } from '../lib/departure'
 import { formatDeparture } from '../lib/format'
+import { MonthPicker } from './MonthPicker'
 
 const TIMES = timeOptions()
 
@@ -11,6 +12,26 @@ const toDate = (ymd: string) => {
 }
 const toYmd = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+const ShowMonths = createContext(() => {})
+
+/** The calendar's "December 2026" caption, as a button that opens the month and year chooser. */
+function CaptionButton({ children, ...label }: HTMLAttributes<HTMLSpanElement>) {
+  const showMonths = useContext(ShowMonths)
+  return (
+    <button
+      type="button"
+      onClick={showMonths}
+      className="-ml-1.5 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 hover:bg-wash focus-visible:outline-2"
+    >
+      <span {...label}>{children}</span>
+      <span className="sr-only">, choose month and year</span>
+      <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 text-muted" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <path d="m3 6 5 5 5-5" />
+      </svg>
+    </button>
+  )
+}
 
 type Props = {
   value: string
@@ -29,6 +50,7 @@ export function DepartureField({ value, onChange, timeZone, invalid, describedBy
   const [open, setOpen] = useState(false)
   const [day, time] = value.split('T')
   const [month, setMonth] = useState(() => toDate(day))
+  const [view, setView] = useState<'days' | 'months'>('days')
   const limits = calendarLimits(timeZone)
 
   useEffect(() => {
@@ -78,6 +100,7 @@ export function DepartureField({ value, onChange, timeZone, invalid, describedBy
         aria-invalid={invalid || undefined}
         onClick={() => {
           setMonth(toDate(day))
+          setView('days')
           setOpen(!open)
         }}
         className="field-row block w-full px-3.5 py-2.5 text-left focus-visible:outline-none"
@@ -103,25 +126,40 @@ export function DepartureField({ value, onChange, timeZone, invalid, describedBy
           className="@container absolute inset-x-0 top-full z-30 mt-2 rounded-xl border border-rule bg-white p-3 shadow-[0_18px_40px_-16px_rgb(16_24_32/0.35)]"
         >
           <div className="grid gap-3 @[370px]:grid-cols-[auto_minmax(0,1fr)]">
-            <DayPicker
-              mode="single"
-              required
-              selected={toDate(day)}
-              onSelect={(date) => onChange(`${toYmd(date)}T${time}`)}
-              month={month}
-              onMonthChange={setMonth}
-              startMonth={toDate(limits.first)}
-              endMonth={toDate(limits.last)}
-              disabled={[
-                { before: toDate(limits.first) },
-                { after: toDate(limits.last) },
-                { from: toDate(limits.tooRecent[0]), to: toDate(limits.tooRecent[1]) },
-              ]}
-              showOutsideDays
-              fixedWeeks
-              autoFocus
-              className="departure-calendar"
-            />
+            {view === 'months' ? (
+              <MonthPicker
+                shown={month}
+                first={limits.first}
+                last={limits.last}
+                onPick={(picked) => {
+                  setMonth(picked)
+                  setView('days')
+                }}
+              />
+            ) : (
+              <ShowMonths.Provider value={() => setView('months')}>
+                <DayPicker
+                  mode="single"
+                  required
+                  selected={toDate(day)}
+                  onSelect={(date) => onChange(`${toYmd(date)}T${time}`)}
+                  month={month}
+                  onMonthChange={setMonth}
+                  startMonth={toDate(limits.first)}
+                  endMonth={toDate(limits.last)}
+                  disabled={[
+                    { before: toDate(limits.first) },
+                    { after: toDate(limits.last) },
+                    { from: toDate(limits.tooRecent[0]), to: toDate(limits.tooRecent[1]) },
+                  ]}
+                  showOutsideDays
+                  fixedWeeks
+                  autoFocus
+                  components={{ CaptionLabel: CaptionButton }}
+                  className="departure-calendar"
+                />
+              </ShowMonths.Provider>
+            )}
             <ul
               ref={list}
               role="listbox"

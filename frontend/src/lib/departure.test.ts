@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calendarLimits, departureMode, nextHourAt, timeOptions } from './departure'
+import { calendarLimits, departureMode, nextHourAt, openMonths, timeOptions } from './departure'
 
 describe('departure', () => {
   const now = new Date('2026-12-14T15:30:00Z')
@@ -22,6 +22,12 @@ describe('departure', () => {
   it('limits the calendar to archived weather and a week ahead at the origin', () => {
     const limits = calendarLimits('America/Denver', new Date('2026-12-13T05:00:00Z'))
     expect(limits).toEqual({ first: '2022-01-01', last: '2026-12-19', tooRecent: ['2026-12-10', '2026-12-11'] })
+  })
+
+  it('opens only the months that overlap the calendar limits', () => {
+    expect(openMonths(2024, '2022-01-01', '2026-12-19')).toEqual(Array(12).fill(true))
+    expect(openMonths(2027, '2022-01-01', '2027-01-03')).toEqual([true, ...Array(11).fill(false)])
+    expect(openMonths(2022, '2022-03-15', '2026-12-19').slice(0, 3)).toEqual([false, false, true])
   })
 
   it('offers departure times every 15 minutes', () => {
