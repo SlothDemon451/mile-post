@@ -1,5 +1,7 @@
 # Milepost
 
+**Live:** https://84-247-170-233.sslip.io
+
 Weather-aware truck routing. Enter an origin, a destination, a departure time and a load weight. Milepost gets three truck routes, checks the forecast for the hour the truck will actually reach each part of each route, rates the risk with the assessment's table and recommends one route. The map shows every route coloured by risk, a weather layer for the next 48 hours, and trucks that move along their routes as you drag the time slider.
 
 Live weather is often calm, so the app also replays three past storms with the forecast archived on the day: wind on I-80 in Wyoming, lake-effect snow near Buffalo and Hurricane Milton.
@@ -46,6 +48,8 @@ docker compose up -d --build
 ```
 
 Caddy gets a certificate for `SITE_HOST` on first start. Without a domain, [sslip.io](https://sslip.io) provides one: `203-0-113-5.sslip.io` resolves to `203.0.113.5`. Gunicorn runs one process with eight threads, so every request shares the in-memory cache and the rate limits.
+
+The live server already runs nginx for other sites, so there the app is published on `127.0.0.1:8000` instead of starting Caddy, and nginx proxies to it with buffering off. [deploy/nginx.conf](deploy/nginx.conf) has that config.
 
 ## How a plan is built
 
