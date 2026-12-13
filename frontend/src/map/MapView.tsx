@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatClock, formatRate, formatWind } from '../lib/format'
 import { describeFactors, LEVELS, levelInfo, UNKNOWN } from '../lib/levels'
+import { recommendedId } from '../lib/recommendation'
 import { clock } from '../state/clock'
 import { useStore } from '../state/store'
 import { checkpointFeatures, routeFeatures, routeGeometry, truckFeatures } from './features'
@@ -146,7 +147,7 @@ export function MapView() {
   const layer = useStore((s) => s.layer)
   const selectedId = useStore((s) => s.selectedRouteId)
   const hovered = useStore((s) => s.hoveredCheckpoint)
-  const recommendedId = useStore((s) => s.assessment?.recommendation.route_id ?? null)
+  const recommended = useStore((s) => recommendedId(s.assessment))
   const select = useStore((s) => s.select)
 
   const geometries = useMemo(() => routes?.routes.map(routeGeometry) ?? [], [routes])
@@ -249,11 +250,11 @@ export function MapView() {
     if (!map) return
     const update = (hour: number) => {
       heatmapLayer.setHour(hour)
-      setData(map, 'trucks', geometries.length ? truckFeatures(geometries, hour, selectedId, recommendedId) : EMPTY)
+      setData(map, 'trucks', geometries.length ? truckFeatures(geometries, hour, selectedId, recommended) : EMPTY)
     }
     update(clock.get())
     return clock.subscribe(update)
-  }, [heatmapLayer, map, geometries, selectedId, recommendedId])
+  }, [heatmapLayer, map, geometries, selectedId, recommended])
 
   return (
     <div className="absolute inset-0" role="region" aria-label="Map of routes and weather">

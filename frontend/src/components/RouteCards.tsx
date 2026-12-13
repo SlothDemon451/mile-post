@@ -1,5 +1,6 @@
 import { formatClock, formatDuration, formatMiles } from '../lib/format'
 import { LEVELS, UNKNOWN } from '../lib/levels'
+import { leastNoTravelId, recommendedId } from '../lib/recommendation'
 import { useStore } from '../state/store'
 import { RiskStrip } from './RiskStrip'
 import { Shield } from './Shield'
@@ -17,7 +18,8 @@ export function RouteCards() {
   const select = useStore((s) => s.select)
 
   if (!routes) return null
-  const recommended = assessment?.recommendation.route_id
+  const recommended = recommendedId(assessment)
+  const leastNoTravel = leastNoTravelId(assessment)
 
   return (
     <section>
@@ -56,6 +58,9 @@ export function RouteCards() {
                 <span className="ml-auto text-right">
                   <span className="block text-[17px] leading-none font-extrabold">{formatDuration(route.duration_s)}</span>
                   {isRecommended && <span className="mt-1 block text-xs font-bold text-sign">Recommended</span>}
+                  {route.id === leastNoTravel && (
+                    <span className="mt-1 block text-xs font-bold text-stop">Least No Travel</span>
+                  )}
                 </span>
               </div>
               <p className="mt-1 ml-8 text-[13px] text-muted">

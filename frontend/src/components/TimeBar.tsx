@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { formatClock, formatDuration } from '../lib/format'
 import { LEVELS, UNKNOWN } from '../lib/levels'
+import { recommendedId } from '../lib/recommendation'
 import { arrivalFlags, timelineTicks } from '../lib/timeline'
 import { onBasemap, RAMPS } from '../map/ramps'
 import { clock, MAX_HOUR } from '../state/clock'
@@ -58,7 +59,7 @@ export function TimeBar() {
   const setPlaying = useStore((s) => s.setPlaying)
   const layer = useStore((s) => s.layer)
   const setLayer = useStore((s) => s.setLayer)
-  const recommended = useStore((s) => s.assessment?.recommendation.route_id)
+  const recommended = useStore((s) => recommendedId(s.assessment))
 
   const slider = useRef<HTMLInputElement>(null)
   const fill = useRef<HTMLDivElement>(null)
