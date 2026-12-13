@@ -87,14 +87,22 @@ function addLayers(map: MapLibreMap, heatmap: HeatmapLayer) {
 
   map.addSource('trucks', { type: 'geojson', data: EMPTY })
   map.addLayer({
+    id: 'trucks-halo',
+    type: 'circle',
+    source: 'trucks',
+    filter: selected,
+    paint: { 'circle-radius': 17, 'circle-color': '#1c2733', 'circle-opacity': 0.14 },
+  })
+  map.addLayer({
     id: 'trucks',
     type: 'circle',
     source: 'trucks',
+    layout: { 'circle-sort-key': ['case', selected, 1, 0] },
     paint: {
-      'circle-radius': ['case', selected, 10, 8],
-      'circle-color': ['case', selected, '#1c2733', '#5b6773'],
+      'circle-radius': ['case', selected, 11, 8.5],
+      'circle-color': ['case', ['get', 'recommended'], '#0b6e4f', selected, '#1c2733', '#5b6773'],
       'circle-stroke-color': '#ffffff',
-      'circle-stroke-width': 2,
+      'circle-stroke-width': ['case', selected, 3, 2],
     },
   })
   map.addLayer({
@@ -121,7 +129,7 @@ function popupContent(lines: string[]) {
   lines.forEach((text, i) => {
     const line = document.createElement(i === 0 ? 'strong' : 'div')
     line.textContent = text
-    line.className = i === 0 ? 'block text-sm' : 'text-xs text-muted'
+    line.className = i === 0 ? 'block text-sm font-bold' : 'mt-0.5 text-xs text-muted'
     root.append(line)
   })
   return root
@@ -138,6 +146,7 @@ export function MapView() {
   const layer = useStore((s) => s.layer)
   const selectedId = useStore((s) => s.selectedRouteId)
   const hovered = useStore((s) => s.hoveredCheckpoint)
+  const recommendedId = useStore((s) => s.assessment?.recommendation.route_id ?? null)
   const select = useStore((s) => s.select)
 
   const geometries = useMemo(() => routes?.routes.map(routeGeometry) ?? [], [routes])
@@ -219,7 +228,7 @@ export function MapView() {
     const bounds = new LngLatBounds()
     geometries.forEach((g) => g.line.forEach((p) => bounds.extend(p)))
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    map.fitBounds(bounds, { padding: { top: 50, left: 50, right: 50, bottom: 170 }, duration: reduce ? 0 : 700 })
+    map.fitBounds(bounds, { padding: { top: 60, left: 50, right: 50, bottom: 220 }, duration: reduce ? 0 : 700 })
   }, [map, geometries])
 
   useEffect(() => {
@@ -240,11 +249,11 @@ export function MapView() {
     if (!map) return
     const update = (hour: number) => {
       heatmapLayer.setHour(hour)
-      setData(map, 'trucks', geometries.length ? truckFeatures(geometries, hour, selectedId) : EMPTY)
+      setData(map, 'trucks', geometries.length ? truckFeatures(geometries, hour, selectedId, recommendedId) : EMPTY)
     }
     update(clock.get())
     return clock.subscribe(update)
-  }, [heatmapLayer, map, geometries, selectedId])
+  }, [heatmapLayer, map, geometries, selectedId, recommendedId])
 
   return (
     <div className="absolute inset-0" role="region" aria-label="Map of routes and weather">

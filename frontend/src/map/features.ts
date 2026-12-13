@@ -6,7 +6,7 @@ export type RouteGeometry = { route: Route; line: LonLat[]; cum: number[] }
 
 type RouteProps = { routeId: string; selected: boolean; level: number }
 type CheckpointProps = { index: number; level: number }
-type TruckProps = { routeId: string; selected: boolean }
+type TruckProps = { routeId: string; selected: boolean; recommended: boolean }
 
 export function routeGeometry(route: Route): RouteGeometry {
   const line = decodePolyline(route.polyline)
@@ -64,6 +64,7 @@ export function truckFeatures(
   geometries: RouteGeometry[],
   hour: number,
   selected: string | null,
+  recommended: string | null = null,
 ): FeatureCollection<Point, TruckProps> {
   return {
     type: 'FeatureCollection',
@@ -72,7 +73,7 @@ export function truckFeatures(
       const fraction = distanceAtSeconds(route.timeline, hour * 3600) / totalM
       return {
         type: 'Feature',
-        properties: { routeId: route.id, selected: route.id === selected },
+        properties: { routeId: route.id, selected: route.id === selected, recommended: route.id === recommended },
         geometry: { type: 'Point', coordinates: pointAt(line, cum, fraction * cum.at(-1)!) },
       }
     }),

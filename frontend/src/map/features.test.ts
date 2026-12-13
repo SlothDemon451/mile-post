@@ -95,3 +95,15 @@ describe('truckFeatures', () => {
     expect(at(30)).toEqual(line[2])
   })
 })
+
+describe('truck colours', () => {
+  it('marks the selected and the recommended truck', () => {
+    const [truck] = truckFeatures(geometries, 0, 'A', 'A').features
+    expect(truck.properties).toEqual({ routeId: 'A', selected: true, recommended: true })
+    expect(truckFeatures(geometries, 0, 'B', null).features[0].properties).toEqual({
+      routeId: 'A',
+      selected: false,
+      recommended: false,
+    })
+  })
+})
