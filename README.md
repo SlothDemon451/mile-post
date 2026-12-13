@@ -36,6 +36,17 @@ cd frontend && npm test && npm run lint && npm run build
 
 CI runs the same commands on every push.
 
+## Deployment
+
+Production is one Docker image. Django serves the React build through WhiteNoise, so the app and the API share an origin, and Caddy sits in front for HTTPS. On a server with Docker and the repo cloned:
+
+```bash
+cp .env.example .env          # set TOMTOM_API_KEY, DJANGO_SECRET_KEY and SITE_HOST
+docker compose up -d --build
+```
+
+Caddy gets a certificate for `SITE_HOST` on first start. Without a domain, [sslip.io](https://sslip.io) provides one: `203-0-113-5.sslip.io` resolves to `203.0.113.5`. Gunicorn runs one process with eight threads, so every request shares the in-memory cache and the rate limits.
+
 ## How a plan is built
 
 `POST /api/plans` streams newline-delimited JSON, one message per stage, so the routes appear before the weather is ready:
