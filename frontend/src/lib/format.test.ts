@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatClock, formatDuration, formatMiles, formatRate, formatWind } from './format'
+import { formatClock, formatDeparture, formatZone, formatDuration, formatMiles, formatRate, formatWind } from './format'
 
 describe('format', () => {
   it('formats durations', () => {
@@ -28,5 +28,15 @@ describe('format', () => {
   it('never rounds wind up into the next band', () => {
     expect(formatWind(34.9)).toBe('34')
     expect(formatWind(35)).toBe('35')
+  })
+
+  it('formats a departure as wall-clock time, whatever the browser time zone', () => {
+    expect(formatDeparture('2024-05-06T08:00')).toBe('Mon, May 6, 2024, 8:00 AM')
+    expect(formatDeparture('2026-12-31T23:45')).toBe('Thu, Dec 31, 2026, 11:45 PM')
+  })
+
+  it('names a time zone the way people say it', () => {
+    expect(formatZone('America/Denver')).toBe('Mountain Time')
+    expect(formatZone('America/New_York')).toBe('Eastern Time')
   })
 })

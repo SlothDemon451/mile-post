@@ -45,3 +45,27 @@ export function formatDate(isoUtc: string, timeZone: string) {
     year: 'numeric',
   })
 }
+
+const departureFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+})
+
+/** "Mon, May 6, 2024, 8:00 AM" for a "YYYY-MM-DDTHH:mm" wall-clock time, with no time zone shift. */
+export function formatDeparture(local: string) {
+  const [date, time] = local.split('T')
+  const [year, month, day] = date.split('-').map(Number)
+  const [hour, minute] = time.split(':').map(Number)
+  return departureFormat.format(Date.UTC(year, month - 1, day, hour, minute)).replace('\u202f', ' ')
+}
+
+/** "Mountain Time" for "America/Denver". */
+export function formatZone(timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longGeneric' }).formatToParts(new Date())
+  return parts.find((p) => p.type === 'timeZoneName')?.value ?? timeZone.replace('_', ' ')
+}
