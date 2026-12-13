@@ -91,7 +91,7 @@ No Travel comes first because a route that crosses a No Travel stretch should ne
 
 ## The weather map
 
-The heatmap is one MapLibre custom layer: a single rectangle and a WebGL2 3D texture holding every grid cell for all 49 hours. Moving the slider changes one number sent to the GPU, so it costs no network requests and about 0.04 ms of main-thread work. The GPU blends between neighbouring cells with a cubic B-spline and between neighbouring hours linearly, which is why it looks like radar rather than squares. [docs/heatmap.md](docs/heatmap.md) explains the encoding and the shader.
+The heatmap is one MapLibre custom layer: a single rectangle and a WebGL2 3D texture holding every grid cell for all 49 hours. Moving the slider changes one number sent to the GPU, so it costs no network requests and about 0.04 ms of main-thread work. The GPU blends between neighbouring cells with a Catmull-Rom spline and between neighbouring hours linearly, which is why it looks like radar rather than squares. [docs/heatmap.md](docs/heatmap.md) explains the encoding and the shader.
 
 The layer switch shows the overall risk or the raw wind, rain or snow, with colour changes placed on the table's thresholds.
 
